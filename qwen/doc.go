@@ -1,6 +1,6 @@
 // Package qwen is the go-llm provider for Alibaba Cloud Model Studio
 // (DashScope): Qwen chat, embeddings, batches and files through the
-// OpenAI-compatible mode (via the go-llm/openai provider), plus the native
+// OpenAI-compatible mode (via the go-llm/openaicompat engine), plus the native
 // asynchronous image API (Wanx / Qwen image models), which has no
 // OpenAI-compatible form.
 //
@@ -45,10 +45,29 @@
 //
 // # Chat options
 //
-// [ChatOptions] sets web search, top_k, repetition penalty and high-resolution
-// vision input. The Responses API, the Anthropic-compatible endpoint, the
-// realtime WebSocket, OCR tasks and the DashScope-native embedding and rerank
-// variants are not wrapped.
+// [ChatOptions] sets web search, top_k, repetition penalty, high-resolution
+// vision input, preserved thinking, prompt caching and qwen-mt translation
+// options. [Partial] builds a partial-mode (prefix continuation) message.
+//
+// # Other services
+//
+// [Provider.Responses] and [Provider.GetResponse] call the Responses API,
+// [Provider.CreateConversation] and friends the Conversations API, and
+// [Provider.CreateVoice], [Provider.ListVoices] and [Provider.DeleteVoice]
+// manage cloned voices. [Provider.SubmitTask], [Provider.GetTask],
+// [Provider.WaitTask], [Provider.CancelTask] and [Provider.ListTasks] cover
+// every other asynchronous service (image editing, outpainting, virtual
+// try-on, image translation, qwen-mt-uni, file transcription): pass the path
+// constants such as [PathImageEdit] and read the results from Task.Raw.
+// Not wrapped: the Anthropic-compatible endpoint, the realtime WebSocket and
+// WebRTC APIs, DashScope-native OCR, the decision model, and model deployment
+// and fine-tuning.
+//
+// # Hosts
+//
+// The defaults point at dashscope.aliyuncs.com. Keys issued by the Qwen AI
+// platform (platform.qianwenai.com) use [PlatformBaseURL] and
+// [PlatformNativeBaseURL].
 //
 // # Audio
 //
@@ -65,7 +84,7 @@
 //
 // # Design constraints
 //
-// Same as go-llm/openai: no environment reads, retries in llm.Client,
+// Same as go-llm/openaicompat: no environment reads, retries in llm.Client,
 // HeaderFunc on every request (native image calls included).
 //
 // # API documentation
@@ -73,6 +92,7 @@
 //   - Base URLs: https://www.alibabacloud.com/help/en/model-studio/base-url
 //   - Rerank: https://www.alibabacloud.com/help/en/model-studio/text-rerank-api
 //   - Qwen-TTS: https://www.alibabacloud.com/help/en/model-studio/qwen-tts
+//   - Qwen AI platform: https://platform.qianwenai.com/docs/llms.txt (OpenAPI specs at /docs/openapi-*.json)
 //   - Qwen-Image: https://www.alibabacloud.com/help/en/model-studio/qwen-image-api
 //   - Qwen-Image edit: https://www.alibabacloud.com/help/en/model-studio/qwen-image-edit-api
 //   - Video: https://www.alibabacloud.com/help/en/model-studio/text-to-video-api-reference

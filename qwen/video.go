@@ -29,6 +29,9 @@ const (
 	// models; the prompt names them "Image 1", "Video 1", ...
 	MediaReferenceImage VideoMediaType = "reference_image"
 	MediaReferenceVideo VideoMediaType = "reference_video"
+	// MediaFile and MediaLink are the inputs of wan3.0-video (one or the other).
+	MediaFile VideoMediaType = "file"
+	MediaLink VideoMediaType = "link"
 	// MediaVideo is the video a video-editing model changes.
 	MediaVideo VideoMediaType = "video"
 )

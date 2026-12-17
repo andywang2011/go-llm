@@ -20,6 +20,11 @@ const (
 	DefaultNativeBaseURL = "https://dashscope.aliyuncs.com/api/v1"
 	// IntlBaseURL is the OpenAI-compatible root of the international site.
 	IntlBaseURL = "https://dashscope-intl.aliyuncs.com/compatible-mode/v1"
+	// PlatformBaseURL and PlatformNativeBaseURL are the OpenAI-compatible and
+	// native roots of the Qwen AI platform (platform.qianwenai.com). Use them
+	// together with a key issued there.
+	PlatformBaseURL       = "https://maas.qianwenaiapi.com/compatible-mode/v1"
+	PlatformNativeBaseURL = "https://maas.qianwenaiapi.com/api/v1"
 	// IntlNativeBaseURL is the native root of the international site.
 	IntlNativeBaseURL = "https://dashscope-intl.aliyuncs.com/api/v1"
 	// DefaultTimeout bounds one non-streaming request.

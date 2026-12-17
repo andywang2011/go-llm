@@ -435,3 +435,68 @@ func TestChatOptions(t *testing.T) {
 		t.Fatalf("%v", req.Extra)
 	}
 }
+
+func TestQwenExtensionsOnTheWire(t *testing.T) {
+	f := newFake(t, func(w http.ResponseWriter, r *http.Request) {
+		switch {
+		case strings.HasSuffix(r.URL.Path, "/chat/completions"):
+			writeJSON(w, 200, map[string]any{"id": "c", "model": "qwen-plus", "choices": []any{map[string]any{"index": 0, "finish_reason": "stop", "message": map[string]any{"role": "assistant", "content": "ok"}}}})
+		case r.URL.Path == "/compatible-mode/v1/responses":
+			writeJSON(w, 200, map[string]any{"id": "resp_1", "status": "completed"})
+		case r.URL.Path == "/api/v1/services/audio/tts/customization":
+			writeJSON(w, 200, map[string]any{"output": map[string]any{"voice_id": "v-1", "voice_list": []any{map[string]any{"voice_id": "v-1", "target_model": "m", "status": "OK"}}, "base_resp": map[string]any{"status_code": 0}}})
+		case r.URL.Path == "/api/v1/tasks" && r.Method == http.MethodGet:
+			writeJSON(w, 200, map[string]any{"total": 1, "data": []any{map[string]any{"task_id": "t1", "status": "SUCCEEDED", "model_name": "wan", "gmt_create": 1766000000000}}})
+		case r.URL.Path == "/api/v1/tasks/t1/cancel":
+			writeJSON(w, 200, map[string]any{"output": map[string]any{"task_id": "t1", "task_status": "CANCELED"}})
+		case strings.HasSuffix(r.URL.Path, "/image-synthesis"):
+			writeJSON(w, 200, map[string]any{"output": map[string]any{"task_id": "t1", "task_status": "PENDING"}})
+		default:
+			http.NotFound(w, r)
+		}
+	})
+	c := newClient(t, f)
+	ctx := context.Background()
+	req := llm.ChatReq{Model: "qwen-mt-plus", Messages: []llm.Message{llm.User("hi"), qwen.Partial("Dear")}}
+	qwen.ChatOptions{PreserveThinking: true, PromptCache: &qwen.PromptCache{Mode: qwen.CacheExplicit, TTL: "1h"},
+		Translation: &qwen.Translation{TargetLang: "French", Terms: []qwen.TermPair{{Source: "a", Target: "b"}}}}.Apply(&req)
+	if _, err := c.Chat(ctx, req); err != nil {
+		t.Fatal(err)
+	}
+	b := f.all()[0].Body
+	last := b["messages"].([]any)[1].(map[string]any)
+	to := b["translation_options"].(map[string]any)
+	if last["partial"] != true || b["preserve_thinking"] != true || b["prompt_cache_options"].(map[string]any)["ttl"] != "1h" ||
+		to["source_lang"] != "auto" || to["target_lang"] != "French" || to["terms"].([]any)[0].(map[string]any)["target"] != "b" {
+		t.Fatalf("body %v", b)
+	}
+	p := newProvider(t, f)
+	if raw, err := p.Responses(ctx, map[string]any{"model": "qwen-plus", "input": "hi"}); err != nil || !strings.Contains(string(raw), "resp_1") {
+		t.Fatalf("%v %s", err, raw)
+	}
+	v, err := p.CreateVoice(ctx, qwen.CloneVoiceReq{TargetModel: "m", Prefix: "mine", Audio: []byte("wav"), Language: "en"})
+	if err != nil || v.ID != "v-1" {
+		t.Fatalf("%v %+v", err, v)
+	}
+	in := f.all()[len(f.all())-1].Body["input"].(map[string]any)
+	if in["action"] != "create_voice" || !strings.HasPrefix(in["audio"].(map[string]any)["data"].(string), "data:audio/wav;base64,") {
+		t.Fatalf("voice %v", in)
+	}
+	if vs, err := p.ListVoices(ctx, "mine"); err != nil || len(vs) != 1 {
+		t.Fatalf("%v %+v", err, vs)
+	}
+	task, err := p.SubmitTask(ctx, qwen.TaskReq{Model: "wanx-style-repaint-v1", Path: qwen.PathImageEdit, Input: map[string]any{"image_url": "u"}})
+	if err != nil || task.ID != "t1" || task.Status != llm.TaskPending {
+		t.Fatalf("%v %+v", err, task)
+	}
+	if err := p.CancelTask(ctx, "wan", "t1"); err != nil {
+		t.Fatal(err)
+	}
+	list, err := p.ListTasks(ctx, qwen.TaskListReq{Status: "SUCCEEDED", PageSize: 5})
+	if err != nil || list.Total != 1 || list.Tasks[0].ID != "t1" {
+		t.Fatalf("%v %+v", err, list)
+	}
+	if q := f.all()[len(f.all())-1]; q.Path != "/api/v1/tasks" {
+		t.Fatalf("list path %s", q.Path)
+	}
+}
