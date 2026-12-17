@@ -14,15 +14,19 @@ import (
 // Endpoints.
 const (
 	DefaultName = "qwen"
-	// DefaultBaseURL is the OpenAI-compatible root (Beijing region).
-	DefaultBaseURL = "https://dashscope.aliyuncs.com/compatible-mode/v1"
-	// DefaultNativeBaseURL is the native DashScope API root (Beijing region).
-	DefaultNativeBaseURL = "https://dashscope.aliyuncs.com/api/v1"
+	// DefaultBaseURL is the OpenAI-compatible root of the Qwen AI platform.
+	DefaultBaseURL = PlatformBaseURL
+	// DefaultNativeBaseURL is the native API root of the Qwen AI platform.
+	DefaultNativeBaseURL = PlatformNativeBaseURL
+	// LegacyBaseURL and LegacyNativeBaseURL are the Alibaba Cloud Model Studio
+	// (DashScope, Beijing) roots, for keys issued there.
+	LegacyBaseURL       = "https://dashscope.aliyuncs.com/compatible-mode/v1"
+	LegacyNativeBaseURL = "https://dashscope.aliyuncs.com/api/v1"
 	// IntlBaseURL is the OpenAI-compatible root of the international site.
 	IntlBaseURL = "https://dashscope-intl.aliyuncs.com/compatible-mode/v1"
 	// PlatformBaseURL and PlatformNativeBaseURL are the OpenAI-compatible and
-	// native roots of the Qwen AI platform (platform.qianwenai.com). Use them
-	// together with a key issued there.
+	// native roots of the Qwen AI platform (platform.qianwenai.com), the
+	// defaults.
 	PlatformBaseURL       = "https://maas.qianwenaiapi.com/compatible-mode/v1"
 	PlatformNativeBaseURL = "https://maas.qianwenaiapi.com/api/v1"
 	// IntlNativeBaseURL is the native root of the international site.

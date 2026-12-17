@@ -65,22 +65,10 @@
 //
 // # Hosts
 //
-// The defaults point at dashscope.aliyuncs.com. Keys issued by the Qwen AI
-// platform (platform.qianwenai.com) use [PlatformBaseURL] and
-// [PlatformNativeBaseURL].
-//
-// # Audio
-//
-// Speech uses the native Qwen-TTS API (qwen3-tts-flash) and downloads the
-// returned URL. Transcribe uses Qwen-ASR (qwen3-asr-flash) through the
-// compatible chat API with an input_audio part. Both follow the DashScope
-// documentation of December 2026.
-//
-// # Structured output
-//
-// JSON Schema works on the qwen-plus and qwen-max families in non-thinking
-// mode. For other models set [Config.JSONObjectOnly] to send JSON mode with
-// the schema in a system message.
+// The defaults are the Qwen AI platform (platform.qianwenai.com, host
+// maas.qianwenaiapi.com). For keys issued by Alibaba Cloud Model Studio use
+// [LegacyBaseURL] and [LegacyNativeBaseURL], or the Intl pair for the
+// international site.
 //
 // # Design constraints
 //

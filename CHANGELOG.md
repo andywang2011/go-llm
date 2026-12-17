@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- `qwen`: Responses and Conversations APIs, custom voices (`CreateVoice`, `ListVoices`, `DeleteVoice`), generic async tasks (`SubmitTask`, `GetTask`, `WaitTask`, `CancelTask`, `ListTasks`) for every other DashScope task service, `Partial` messages, and `ChatOptions` for preserved thinking, prompt cache and translation options; `PlatformBaseURL` and `PlatformNativeBaseURL` for the Qwen AI platform.
+- `qwen`: Responses and Conversations APIs, custom voices (`CreateVoice`, `ListVoices`, `DeleteVoice`), generic async tasks (`SubmitTask`, `GetTask`, `WaitTask`, `CancelTask`, `ListTasks`) for every other DashScope task service, `Partial` messages, and `ChatOptions` for preserved thinking, prompt cache and translation options; the default hosts are now the Qwen AI platform (`PlatformBaseURL`, `PlatformNativeBaseURL`); `LegacyBaseURL` and `LegacyNativeBaseURL` keep the dashscope.aliyuncs.com roots. Verified live against the platform: chat, thinking, streaming, tools, JSON schema, partial mode, qwen-mt, web search (streaming), embeddings, rerank, Qwen-Image, TTS, files, Responses, Conversations, voices, task list, video submit.
 
 - `qwen`: Qwen-Image models (`qwen-image*`) generate and edit images synchronously through the multimodal endpoint (one to three input images); Wan video tasks (`CreateVideo`, `GetVideo`, `WaitVideo`, media type constants); `ChatOptions` for web search (`enable_search`, `agent` and `agent_max` strategies), `top_k`, `repetition_penalty` and high-resolution vision input.
 

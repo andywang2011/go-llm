@@ -21,7 +21,8 @@ const (
 //	qwen.ChatOptions{EnableSearch: true, SearchStrategy: qwen.SearchAgent}.Apply(&req)
 type ChatOptions struct {
 	// EnableSearch lets the model search the web (enable_search). Models that
-	// take images or video require streaming for it.
+	// take images or video require streaming for it; in live tests search also
+	// took effect reliably only with ChatStream.
 	EnableSearch bool
 	// SearchStrategy is SearchAgent or SearchAgentMax; empty keeps the default.
 	SearchStrategy string
