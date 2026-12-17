@@ -25,15 +25,19 @@ var (
 	_ llm.TranscribeProvider = (*Provider)(nil)
 )
 
-// Speech implements llm.SpeechProvider with a Gemini TTS model
-// (gemini-2.5-flash-preview-tts, ...) through generateContent with audio
-// output. Gemini returns 16-bit mono PCM: Format "pcm" returns it as is,
+// Speech implements llm.SpeechProvider. Gemini 2.5 TTS models
+// (gemini-2.5-flash-preview-tts, ...) run through generateContent with audio
+// output; Gemini 3 TTS models (gemini-3.*-tts) run through the Interactions
+// API, see [Provider.SpeechDialogue] and [Provider.SpeechStream]. Gemini returns 16-bit mono PCM: Format "pcm" returns it as is,
 // "wav" or empty wraps it in a WAV header; other formats are rejected.
 // Instructions are put in front of the text ("Say cheerfully: ..."), which
 // is how Gemini TTS takes style direction. Speed is not supported.
 //
 // API reference: https://ai.google.dev/gemini-api/docs/speech-generation
 func (p *Provider) Speech(ctx context.Context, req llm.SpeechReq) (*llm.SpeechResp, error) {
+	if usesInteractions(req.Model) {
+		return p.speechInteractions(ctx, req)
+	}
 	format := strings.ToLower(string(req.Format))
 	if format != "" && format != string(llm.AudioWAV) && format != string(llm.AudioPCM) {
 		return nil, llm.InvalidRequest("gemini speech returns wav or pcm, not %q", req.Format)

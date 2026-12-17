@@ -1,13 +1,10 @@
 package gemini
 
 import (
-	"bytes"
 	"context"
 	"encoding/base64"
 	"encoding/json"
 	"fmt"
-	"io"
-	"net/http"
 	"strings"
 
 	llm "github.com/andywang2011/go-llm"
@@ -120,43 +117,10 @@ func (p *Provider) generateImagen(ctx context.Context, req llm.ImageReq) (*llm.I
 	for k, v := range req.Extra { // personGeneration, seed, ...
 		params[k] = v
 	}
-	body, err := json.Marshal(map[string]any{"instances": []any{map[string]any{"prompt": prompt}}, "parameters": params})
+	body := map[string]any{"instances": []any{map[string]any{"prompt": prompt}}, "parameters": params}
+	raw, err := p.post(ctx, "/models/"+req.Model+":predict", req.Model, req.Header, body, true)
 	if err != nil {
 		return nil, err
-	}
-	url := strings.TrimRight(p.cfg.BaseURL, "/") + "/" + p.cfg.APIVersion + "/models/" + req.Model + ":predict"
-	ctx, cancel := context.WithTimeout(ctx, p.cfg.Timeout)
-	defer cancel()
-	hr, err := http.NewRequestWithContext(ctx, http.MethodPost, url, bytes.NewReader(body))
-	if err != nil {
-		return nil, err
-	}
-	hr.Header = llm.MergeHeaders(p.cfg.Headers.Clone(), p.cfg.HeaderFunc, req.Model, req.Header)
-	hr.Header.Set("Content-Type", "application/json")
-	hr.Header.Set("X-Goog-Api-Key", p.cfg.APIKey)
-	hresp, err := p.hc.Do(hr)
-	if err != nil {
-		return nil, p.wrapErr(req.Model, err)
-	}
-	defer hresp.Body.Close()
-	raw, err := io.ReadAll(io.LimitReader(hresp.Body, 64<<20))
-	if err != nil {
-		return nil, p.wrapErr(req.Model, err)
-	}
-	if hresp.StatusCode/100 != 2 {
-		var e struct {
-			Error struct {
-				Code    int    `json:"code"`
-				Message string `json:"message"`
-				Status  string `json:"status"`
-			} `json:"error"`
-		}
-		_ = json.Unmarshal(raw, &e)
-		msg := e.Error.Message
-		if msg == "" {
-			msg = truncate(string(raw), 300)
-		}
-		return nil, p.wrapErr(req.Model, genai.APIError{Code: hresp.StatusCode, Message: msg, Status: e.Error.Status})
 	}
 	var out struct {
 		Predictions []struct {

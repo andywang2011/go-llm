@@ -17,6 +17,9 @@ const (
 	AudioAAC  AudioFormat = "aac"
 	AudioFLAC AudioFormat = "flac"
 	AudioPCM  AudioFormat = "pcm"
+	// AudioMuLaw and AudioALaw are the G.711 telephony encodings.
+	AudioMuLaw AudioFormat = "mulaw"
+	AudioALaw  AudioFormat = "alaw"
 )
 
 // SpeechReq asks for text to be spoken (text to speech).

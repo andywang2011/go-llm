@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- `gemini`: Gemini 3 TTS models (`gemini-3.*-tts`) use the Interactions API:
+  `Speech` (style from `Instructions`; wav, pcm, mulaw, alaw),
+  `SpeechDialogue` (two speakers) and `SpeechStream` (raw PCM chunks).
+  `llm.AudioMuLaw` and `llm.AudioALaw` added.
+
 - `doubao`: checked against the live API: chat (effort levels, reasoning text,
   tools, JSON Schema, streaming) and files work. New `Provider.Models` lists
   models with endpoints, limits and effort levels. `Embed` reports the real
