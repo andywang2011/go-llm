@@ -19,6 +19,8 @@ const (
 	DefaultTimeout = 300 * time.Second
 	// DefaultEmbedConcurrency is how many embedding calls run at once.
 	DefaultEmbedConcurrency = 4
+	// DefaultMaxEmbedInputs is the default text embeddings batch size.
+	DefaultMaxEmbedInputs = 256
 )
 
 // Config configures a [Provider].
@@ -32,6 +34,10 @@ type Config struct {
 	// JSONObjectOnly sends JSON Schema requests as JSON mode with the schema
 	// in a system message, for models without json_schema support.
 	JSONObjectOnly bool
+	// MaxEmbedInputs is the most inputs sent in one text embeddings request;
+	// larger requests are split. Ark's limit is not documented on the pages
+	// this library follows, so the default is conservative (DefaultMaxEmbedInputs).
+	MaxEmbedInputs int
 	// EmbedConcurrency bounds parallel embedding calls (the multimodal
 	// endpoint returns one vector per call); default 4.
 	EmbedConcurrency int
@@ -47,7 +53,7 @@ type Config struct {
 
 // ConfigDefault returns a Config with the defaults filled in; set APIKey.
 func ConfigDefault() Config {
-	return Config{Name: DefaultName, BaseURL: DefaultBaseURL, Timeout: DefaultTimeout, EmbedConcurrency: DefaultEmbedConcurrency}
+	return Config{Name: DefaultName, BaseURL: DefaultBaseURL, Timeout: DefaultTimeout, EmbedConcurrency: DefaultEmbedConcurrency, MaxEmbedInputs: DefaultMaxEmbedInputs}
 }
 
 // Validate reports missing or malformed fields.
@@ -58,8 +64,8 @@ func (c Config) Validate() error {
 	if c.BaseURL != "" && !strings.HasPrefix(c.BaseURL, "http://") && !strings.HasPrefix(c.BaseURL, "https://") {
 		return fmt.Errorf("doubao: BaseURL %q must start with http:// or https://", c.BaseURL)
 	}
-	if c.Timeout < 0 || c.EmbedConcurrency < 0 {
-		return errors.New("doubao: Timeout and EmbedConcurrency must not be negative")
+	if c.Timeout < 0 || c.EmbedConcurrency < 0 || c.MaxEmbedInputs < 0 {
+		return errors.New("doubao: Timeout, EmbedConcurrency and MaxEmbedInputs must not be negative")
 	}
 	return nil
 }
@@ -77,6 +83,9 @@ func (c Config) withDefaults() Config {
 	}
 	if c.EmbedConcurrency == 0 {
 		c.EmbedConcurrency = DefaultEmbedConcurrency
+	}
+	if c.MaxEmbedInputs == 0 {
+		c.MaxEmbedInputs = DefaultMaxEmbedInputs
 	}
 	return c
 }

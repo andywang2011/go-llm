@@ -56,8 +56,9 @@ modules `openaicompat`, `openai`, `gemini`, `qwen`, `claude`, `doubao` and `deep
 - `Client.CountTokens` (`llm.CountTokensProvider`): claude and gemini. The Developer API
   takes no system prompt or tools there, so they are counted as plain text.
 - `doubao`: Doubao on Volcengine Ark: chat with the thinking switch and
-  reasoning_effort, multimodal embeddings (`Embed`, `EmbedParts`), Seedream
-  images and the Files API (`WaitFile`). Batch inference and voice are not
+  reasoning_effort, text and multimodal embeddings (`Embed`, `EmbedParts`),
+  Seedream images, Seedance video tasks (`CreateVideo`, `GetVideo`,
+  `WaitVideo`, `ListVideos`, `CancelVideo`) and the Files API (`WaitFile`). Batch inference and voice are not
   covered.
 - `claude`: Claude on anthropic-sdk-go: chat, streaming, extended and adaptive
   thinking with signature round-trip, native JSON Schema output, PDF and image

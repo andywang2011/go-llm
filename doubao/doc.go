@@ -12,7 +12,8 @@
 //
 // # Capabilities
 //
-// Chat and streaming, embeddings, image generation and files. Ark's batch
+// Chat and streaming, embeddings (text and multimodal), image generation,
+// video generation (provider methods, not part of llm.Client) and files. Ark's batch
 // inference runs on object storage with signed control-plane calls, and its
 // voice APIs use other protocols: neither is covered, and llm.Client returns
 // llm.ErrUnsupported for batches, speech and transcription. Ark has no rerank
@@ -39,11 +40,20 @@
 //
 // # Embeddings
 //
-// Ark has one multimodal endpoint (doubao-embedding-vision) and a call
+// Text models (doubao-embedding, ...) use /embeddings with a batch of inputs,
+// split at Config.MaxEmbedInputs. Multimodal models (doubao-embedding-vision,
+// detected by "vision" in the name) use /embeddings/multimodal, where a call
 // returns one vector, so Embed makes one call per input, at most
-// Config.EmbedConcurrency at a time; Dimensions is 1024 or 2048. EmbedParts
-// embeds text, images and video together into one vector for cross-modal
-// search.
+// Config.EmbedConcurrency at a time; Dimensions is then 1024 or 2048.
+// EmbedParts embeds text, images and video together into one vector for
+// cross-modal search.
+//
+// # Video
+//
+// CreateVideo starts a Seedance task and returns its id; GetVideo, WaitVideo,
+// ListVideos and CancelVideo manage it. Options (ratio, fps, duration) go into
+// the prompt text as flags: "a fox runs --ratio 16:9 --fps 24 --dur 5". The
+// result is a temporary video URL: download it.
 //
 // # Images
 //
@@ -62,11 +72,15 @@
 //
 // # Notes
 //
-// The wire formats follow Volcengine's documentation. The image and
-// embedding endpoints have not been run against a live key: check the first
+// The wire formats follow Volcengine's documentation. The image, embedding
+// and video endpoints have not been run against a live key: check the first
 // call and report differences.
 //
 // # API documentation
 //
 //   - Chat API: https://www.volcengine.com/docs/82379/1298454
+//   - Text and multimodal embeddings, video tasks (apifox mirror):
+//     https://doubao.apifox.cn/265901295e0, https://doubao.apifox.cn/265905075e0,
+//     https://doubao.apifox.cn/265914813e0, https://doubao.apifox.cn/265919615e0,
+//     https://doubao.apifox.cn/265934148e0, https://doubao.apifox.cn/265939476e0
 package doubao

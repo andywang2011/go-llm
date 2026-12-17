@@ -36,7 +36,7 @@ func newFake(t *testing.T, h http.HandlerFunc) *fake {
 		_ = json.Unmarshal(raw, &body)
 		f.mu.Lock()
 		f.bodies = append(f.bodies, body)
-		f.paths = append(f.paths, r.Method+" "+r.URL.Path)
+		f.paths = append(f.paths, r.Method+" "+r.URL.RequestURI())
 		f.mu.Unlock()
 		if r.Header.Get("Authorization") != "Bearer ark-key" {
 			http.Error(w, `{"error":{"code":"AuthenticationError","message":"bad key"}}`, 401)
@@ -164,7 +164,7 @@ func TestEmbedOneCallPerInput(t *testing.T) {
 	if f.paths[0] != "POST /api/v3/embeddings/multimodal" || b["dimensions"] != float64(1024) || b["encoding_format"] != "float" {
 		t.Fatalf("request %s %v", f.paths[0], b)
 	}
-	if _, err := c.Embed(context.Background(), llm.EmbedReq{Model: "m", Inputs: []string{"x"}, Dimensions: 512}); !errors.Is(err, llm.ErrInvalidRequest) {
+	if _, err := c.Embed(context.Background(), llm.EmbedReq{Model: "doubao-embedding-vision-251215", Inputs: []string{"x"}, Dimensions: 512}); !errors.Is(err, llm.ErrInvalidRequest) {
 		t.Fatalf("dimensions: %v", err)
 	}
 }
@@ -299,5 +299,100 @@ func TestErrorsAndCapabilities(t *testing.T) {
 	cfg := doubao.Config{APIKey: "ark-secret"}
 	if s := fmt.Sprintf("%#v %v", cfg, cfg); strings.Contains(s, "secret") {
 		t.Fatalf("key leaked: %s", s)
+	}
+}
+
+func TestTextEmbeddingsUseBatchEndpoint(t *testing.T) {
+	f := newFake(t, func(w http.ResponseWriter, _ *http.Request) {
+		writeJSON(w, map[string]any{"id": "e1", "object": "list", "created": 1, "model": "doubao-embedding-text-240715",
+			"data": []any{
+				map[string]any{"index": 0, "object": "embedding", "embedding": []float64{1, 0}},
+				map[string]any{"index": 1, "object": "embedding", "embedding": []float64{0, 1}}},
+			"usage": map[string]any{"prompt_tokens": 6, "total_tokens": 6}})
+	})
+	c := newClient(t, newProvider(t, f, nil))
+	resp, err := c.Embed(context.Background(), llm.EmbedReq{Model: "doubao-embedding-text-240715", Inputs: []string{"a", "b"}})
+	if err != nil || len(resp.Vectors) != 2 || resp.Vectors[1][1] != 1 || resp.Usage.InputTokens != 6 {
+		t.Fatalf("%v %+v", err, resp)
+	}
+	in := f.body(0)["input"].([]any)
+	if f.paths[0] != "POST /api/v3/embeddings" || len(f.bodies) != 1 || len(in) != 2 || in[0] != "a" {
+		t.Fatalf("request %v %v", f.paths, f.body(0))
+	}
+}
+
+func TestMultimodalEmbeddingShapes(t *testing.T) {
+	// the documented spec puts usage inside the data item and nests the vector
+	f := newFake(t, func(w http.ResponseWriter, _ *http.Request) {
+		writeJSON(w, map[string]any{"id": "e1", "object": "list", "created": 1, "model": "doubao-embedding-vision-241215",
+			"data": map[string]any{"object": "embedding", "embedding": [][]float64{{0.5, 0.25}},
+				"usage": map[string]any{"prompt_tokens": 9, "total_tokens": 9}}})
+	})
+	p := newProvider(t, f, nil)
+	vec, err := p.EmbedParts(context.Background(), "doubao-embedding-vision-241215", []doubao.EmbedPart{{Text: "x"}}, 0)
+	if err != nil || len(vec) != 2 || vec[0] != 0.5 {
+		t.Fatalf("%v %v", err, vec)
+	}
+	if !doubao.IsMultimodalEmbedModel("doubao-embedding-vision-250615") || doubao.IsMultimodalEmbedModel("doubao-embedding-large-text-240915") {
+		t.Fatal("model detection")
+	}
+}
+
+func TestVideoTasks(t *testing.T) {
+	task := func(status string) map[string]any {
+		return map[string]any{"id": "cgt-1", "model": "doubao-seedance-1-0-pro-250528", "status": status, "created_at": "1718049470", "updated_at": 1718049500,
+			"content": map[string]any{"video_url": "https://x/v.mp4"}, "usage": map[string]any{"completion_tokens": 35800, "total_tokens": 35800}}
+	}
+	polls := 0
+	f := newFake(t, func(w http.ResponseWriter, r *http.Request) {
+		switch {
+		case r.Method == http.MethodPost:
+			writeJSON(w, map[string]any{"id": "cgt-1"})
+		case r.Method == http.MethodDelete:
+			writeJSON(w, map[string]any{})
+		case r.URL.Path == "/api/v3/contents/generations/tasks":
+			writeJSON(w, map[string]any{"items": []any{task("succeeded"), task("failed")}, "total": 2})
+		default:
+			polls++
+			if polls < 2 {
+				writeJSON(w, map[string]any{"id": "cgt-1", "status": "running", "created_at": "1718049470", "updated_at": "1718049470"})
+				return
+			}
+			writeJSON(w, task("succeeded"))
+		}
+	})
+	p := newProvider(t, f, nil)
+	ctx := context.Background()
+	id, err := p.CreateVideo(ctx, doubao.VideoReq{Model: "doubao-seedance-1-0-pro-250528", Parts: []doubao.VideoPart{
+		{Text: "a fox runs --ratio 16:9 --dur 5"}, {ImageURL: "https://x/first.png"}}})
+	if err != nil || id != "cgt-1" {
+		t.Fatalf("%v %q", err, id)
+	}
+	content := f.body(0)["content"].([]any)
+	if f.paths[0] != "POST /api/v3/contents/generations/tasks" || content[0].(map[string]any)["type"] != "text" ||
+		content[1].(map[string]any)["image_url"].(map[string]any)["url"] != "https://x/first.png" {
+		t.Fatalf("create %s %v", f.paths[0], f.body(0))
+	}
+	done, err := p.WaitVideo(ctx, "m", id, time.Millisecond)
+	if err != nil || done.Status != doubao.VideoSucceeded || done.VideoURL != "https://x/v.mp4" || done.Usage.TotalTokens != 35800 ||
+		done.CreatedAt.Unix() != 1718049470 || done.UpdatedAt.Unix() != 1718049500 {
+		t.Fatalf("%v %+v", err, done)
+	}
+	list, err := p.ListVideos(ctx, doubao.VideoListReq{PageNum: 2, PageSize: 20, Status: doubao.VideoSucceeded, TaskIDs: []string{"a", "b"}})
+	if err != nil || list.Total != 2 || len(list.Items) != 2 || list.Items[1].Status != doubao.VideoFailed {
+		t.Fatalf("%v %+v", err, list)
+	}
+	last := f.paths[len(f.paths)-1]
+	if !strings.Contains(last, "page_num=2") || !strings.Contains(last, "filter.status=succeeded") {
+		t.Fatalf("list path %q", last)
+	}
+	if _, err := p.ListVideos(ctx, doubao.VideoListReq{PageSize: 501}); !errors.Is(err, llm.ErrInvalidRequest) {
+		t.Fatalf("page size: %v", err)
+	}
+	if err := p.CancelVideo(ctx, "m", id); err != nil || f.paths[len(f.paths)-1] != "DELETE /api/v3/contents/generations/tasks/cgt-1" {
+		t.Fatalf("%v %v", err, f.paths)
+	}
+	if _, err := p.CreateVideo(ctx, doubao.VideoReq{Model: "m"}); !errors.Is(err, llm.ErrInvalidRequest) {
+		t.Fatalf("empty: %v", err)
 	}
 }

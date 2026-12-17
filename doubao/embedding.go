@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"net/http"
+	"strings"
 	"sync"
 
 	llm "github.com/andywang2011/go-llm"
@@ -22,13 +23,26 @@ type EmbedPart struct {
 	VideoURL string
 }
 
-// Embed implements llm.EmbedProvider with the multimodal embedding endpoint
-// (doubao-embedding-vision). Ark has no text-only endpoint, and one call
-// returns one vector, so each input is embedded in its own call (at most
-// Config.EmbedConcurrency at a time). Dimensions must be 1024 or 2048
-// (default 2048). TaskType is ignored; set Extra["instructions"] to steer the
-// embedding for retrieval.
+// IsMultimodalEmbedModel reports whether model is one of Ark's multimodal
+// embedding models (the name contains "vision"), which use
+// /embeddings/multimodal instead of /embeddings.
+func IsMultimodalEmbedModel(model string) bool { return strings.Contains(model, "vision") }
+
+// Embed implements llm.EmbedProvider. Text models (doubao-embedding,
+// doubao-embedding-large, ...) use POST /embeddings with a batch of strings,
+// split at Config.MaxEmbedInputs. Multimodal models (the name contains
+// "vision", see [IsMultimodalEmbedModel]) use /embeddings/multimodal, where
+// one call returns one vector, so each input is embedded in its own call (at
+// most Config.EmbedConcurrency at a time); Dimensions must then be 1024 or
+// 2048 (default 2048). TaskType is ignored; set Extra["instructions"] to steer
+// the multimodal embedding for retrieval.
+//
+// API reference: https://doubao.apifox.cn/265901295e0 (text),
+// https://doubao.apifox.cn/265905075e0 (multimodal)
 func (p *Provider) Embed(ctx context.Context, req llm.EmbedReq) (*llm.EmbedResp, error) {
+	if !IsMultimodalEmbedModel(req.Model) {
+		return p.inner.Embed(ctx, req)
+	}
 	if req.Dimensions != 0 && req.Dimensions != 1024 && req.Dimensions != 2048 {
 		return nil, llm.InvalidRequest("doubao: Dimensions must be 1024 or 2048, got %d", req.Dimensions)
 	}
@@ -69,6 +83,8 @@ func (p *Provider) Embed(ctx context.Context, req llm.EmbedReq) (*llm.EmbedResp,
 
 // EmbedParts embeds text, images and video together into one vector, for
 // cross-modal search: a text query lands near the images it describes.
+//
+// API reference: https://doubao.apifox.cn/265905075e0
 func (p *Provider) EmbedParts(ctx context.Context, model string, parts []EmbedPart, dimensions int) ([]float32, error) {
 	if len(parts) == 0 {
 		return nil, llm.InvalidRequest("doubao: EmbedParts needs at least one part")
@@ -102,30 +118,45 @@ func (p *Provider) embedOne(ctx context.Context, model string, parts []EmbedPart
 		body[k] = v
 	}
 	var out struct {
-		// Ark documents data as one object; accept a one-element list too.
+		// Ark documents data as one object (or a list); each item may carry
+		// its own usage, and the embedding may be one vector or a list of them.
 		Data  json.RawMessage `json:"data"`
-		Usage struct {
-			PromptTokens int64 `json:"prompt_tokens"`
-			TotalTokens  int64 `json:"total_tokens"`
-		} `json:"usage"`
+		Usage usageWire       `json:"usage"`
 	}
 	if err := p.doJSON(ctx, http.MethodPost, p.cfg.BaseURL, pathEmbeddings, model, header, body, &out); err != nil {
 		return nil, llm.Usage{}, err
 	}
-	var one struct {
-		Embedding []float32 `json:"embedding"`
+	type item struct {
+		Embedding json.RawMessage `json:"embedding"`
+		Usage     usageWire       `json:"usage"`
 	}
-	if err := json.Unmarshal(out.Data, &one); err != nil {
-		var list []struct {
-			Embedding []float32 `json:"embedding"`
-		}
+	var it item
+	if err := json.Unmarshal(out.Data, &it); err != nil {
+		var list []item
 		if err2 := json.Unmarshal(out.Data, &list); err2 != nil || len(list) == 0 {
 			return nil, llm.Usage{}, &llm.Error{Provider: p.Name(), Model: model, Message: fmt.Sprintf("unexpected embedding reply: %.200s", out.Data)}
 		}
-		one.Embedding = list[0].Embedding
+		it = list[0]
+	}
+	var one struct{ Embedding []float32 }
+	if err := json.Unmarshal(it.Embedding, &one.Embedding); err != nil {
+		var nested [][]float32
+		if err2 := json.Unmarshal(it.Embedding, &nested); err2 != nil || len(nested) == 0 {
+			return nil, llm.Usage{}, &llm.Error{Provider: p.Name(), Model: model, Message: "unexpected embedding shape in reply"}
+		}
+		one.Embedding = nested[0]
+	}
+	usage := out.Usage
+	if usage.PromptTokens == 0 && usage.TotalTokens == 0 {
+		usage = it.Usage
 	}
 	if len(one.Embedding) == 0 {
 		return nil, llm.Usage{}, &llm.Error{Provider: p.Name(), Model: model, Message: "empty embedding in reply"}
 	}
-	return one.Embedding, llm.Usage{InputTokens: out.Usage.PromptTokens, TotalTokens: max(out.Usage.TotalTokens, out.Usage.PromptTokens)}, nil
+	return one.Embedding, llm.Usage{InputTokens: usage.PromptTokens, TotalTokens: max(usage.TotalTokens, usage.PromptTokens)}, nil
+}
+
+type usageWire struct {
+	PromptTokens int64 `json:"prompt_tokens"`
+	TotalTokens  int64 `json:"total_tokens"`
 }

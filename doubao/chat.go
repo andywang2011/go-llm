@@ -15,7 +15,9 @@ import (
 // llm.Usage.CachedInputTokens. The model is a model name such as
 // doubao-seed-1-6-250615 or an inference endpoint id (ep-...).
 //
-// API reference: https://www.volcengine.com/docs/82379/1298454
+// API reference: https://www.volcengine.com/docs/82379/1298454,
+// https://doubao.apifox.cn/265892759e0 (text),
+// https://doubao.apifox.cn/265897481e0 (vision)
 func (p *Provider) Chat(ctx context.Context, req llm.ChatReq) (*llm.ChatResp, error) {
 	return p.inner.Chat(ctx, req)
 }

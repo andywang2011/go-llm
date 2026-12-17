@@ -16,7 +16,7 @@ so you only download the SDKs you use.
 | `github.com/andywang2011/go-llm/gemini` | Google Gemini Developer API | chat, embed, token counting, image, speech, transcribe, batch, file |
 | `github.com/andywang2011/go-llm/qwen` | Alibaba Cloud Model Studio (DashScope) | chat, embed, rerank, image (async), speech, transcribe, batch, file |
 | `github.com/andywang2011/go-llm/claude` | Anthropic Claude | chat, thinking, token counting, batch, file (no embedding, image or audio API exists) |
-| `github.com/andywang2011/go-llm/doubao` | Doubao on Volcengine Ark | chat, embed (multimodal), image (Seedream), file |
+| `github.com/andywang2011/go-llm/doubao` | Doubao on Volcengine Ark | chat, embed (text and multimodal), image (Seedream), video (Seedance), file |
 | `github.com/andywang2011/go-llm/deepseek` | DeepSeek | chat, files, speech, transcription, FIM, search, fetch, OCR, models, balance (no embedding API exists) |
 
 ## Install

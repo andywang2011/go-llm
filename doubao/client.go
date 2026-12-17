@@ -64,14 +64,15 @@ func New(cfg Config) (*Provider, error) {
 		hc = &http.Client{}
 	}
 	inner, err := openaicompat.New(openaicompat.Config{
-		Name:       cfg.Name,
-		BaseURL:    cfg.BaseURL,
-		APIKey:     cfg.APIKey,
-		Headers:    cfg.Headers,
-		HeaderFunc: cfg.HeaderFunc,
-		Timeout:    cfg.Timeout,
-		HTTPClient: hc,
-		Dialect:    Dialect(cfg.JSONObjectOnly),
+		Name:           cfg.Name,
+		BaseURL:        cfg.BaseURL,
+		APIKey:         cfg.APIKey,
+		Headers:        cfg.Headers,
+		HeaderFunc:     cfg.HeaderFunc,
+		Timeout:        cfg.Timeout,
+		HTTPClient:     hc,
+		Dialect:        Dialect(cfg.JSONObjectOnly),
+		MaxEmbedInputs: cfg.MaxEmbedInputs,
 	})
 	if err != nil {
 		return nil, err
