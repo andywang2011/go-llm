@@ -462,7 +462,7 @@ func (c *client) Chat(ctx context.Context, req ChatReq) (*ChatResp, error) {
 	}
 	return invoke(ctx, c, OpChat, req.Model, req.Provider, CapChat, retryAll,
 		func(p Provider, model string) (*ChatResp, error) {
-			r := req
+			r := c.portable(req, req.Model, req.Provider, p)
 			r.Model = model
 			resp, err := p.(ChatProvider).Chat(ctx, r)
 			if err != nil {

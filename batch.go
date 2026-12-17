@@ -132,6 +132,10 @@ func (c *client) CreateBatch(ctx context.Context, req BatchCreateReq) (*Batch, e
 		func(p Provider, model string) (*Batch, error) {
 			r := req
 			r.Model = model
+			r.Items = make([]BatchItem, len(req.Items))
+			for i, it := range req.Items {
+				r.Items[i] = BatchItem{CustomID: it.CustomID, Chat: c.portable(it.Chat, req.Model, req.Provider, p)}
+			}
 			b, err := p.(BatchProvider).CreateBatch(ctx, r)
 			if err != nil {
 				return nil, err

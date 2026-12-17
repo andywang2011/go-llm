@@ -34,6 +34,12 @@ type Config struct {
 	Retry RetryConfig
 	// Observer, when non-nil, is told about every call after it finishes.
 	Observer Observer
+	// Fallbacks maps a model or alias to the models to try, in order, when it
+	// cannot be served; see the failover notes in failover.go. Each fallback
+	// is routed like any model. Not used when a request names a Provider.
+	Fallbacks map[string][]string
+	// Breaker tunes the circuit breaker that skips a provider that keeps failing.
+	Breaker BreakerConfig
 }
 
 // Route maps a model name pattern to a provider name.
@@ -148,6 +154,16 @@ func (c Config) Validate() error {
 			seen[to] = true
 		}
 	}
+	for from, models := range c.Fallbacks {
+		if strings.TrimSpace(from) == "" || len(models) == 0 {
+			return errors.New("llm: Fallbacks needs a model and at least one fallback model")
+		}
+		for _, m := range models {
+			if strings.TrimSpace(m) == "" {
+				return fmt.Errorf("llm: Fallbacks[%q] has an empty model", from)
+			}
+		}
+	}
 	if c.Retry.MaxAttempts < 0 || c.Retry.BaseDelay < 0 || c.Retry.MaxDelay < 0 {
 		return errors.New("llm: Retry values must not be negative")
 	}
@@ -163,6 +179,12 @@ func (c Config) withDefaults() Config {
 	}
 	if c.Retry.MaxDelay == 0 {
 		c.Retry.MaxDelay = DefaultMaxDelay
+	}
+	if c.Breaker.Threshold == 0 {
+		c.Breaker.Threshold = DefaultBreakerThreshold
+	}
+	if c.Breaker.Cooldown == 0 {
+		c.Breaker.Cooldown = DefaultBreakerCooldown
 	}
 	return c
 }

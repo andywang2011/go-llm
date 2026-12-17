@@ -45,6 +45,9 @@ type CallInfo struct {
 	Attempts int
 	// Usage is the token usage reported by the vendor, when the call has one.
 	Usage Usage
+	// Failed lists the "provider/model" targets that were tried and given up
+	// on before the one reported above (see [Config.Fallbacks]).
+	Failed []string
 	// Err is the final error, nil on success.
 	Err error
 }

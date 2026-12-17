@@ -65,6 +65,40 @@ Every vendor error becomes `*llm.Error` with status, code, message, request
 id and Retry-After. `errors.Is` matches the sentinels (`ErrRateLimited`,
 `ErrContextTooLong`, ...) by status and code.
 
+## Failover and switching vendors
+
+Application code names a logical model (`smart`, `bulk`); `Config.Aliases`
+maps it to a vendor model and `Config.Routes` to a provider, so moving to
+another vendor is a configuration change. To survive an outage without a
+deploy, `Config.Fallbacks` lists other models to try, in order, when the
+primary cannot serve a call. Each fallback is routed like any model, so it
+may live on any configured provider.
+
+- A call moves on provider-side failures after its retries: 401/402/403
+  (bad key, exhausted quota), 429, 5xx and network errors. Calls that create
+  state (batch, image task, file upload) move only on answers that mean
+  nothing was created (429, 502, 503, 504, credentials), never on a timeout,
+  so no job is created twice. A wrong request (400, content filter) never
+  moves, and neither does a request that names `Provider`.
+- A stream moves only before its first event.
+- `Breaker` counts consecutive failures per provider; an open breaker is
+  skipped at once (when a fallback exists) and retested after the cooldown.
+- A fallback on another vendor does not receive `ChatReq.Extra` or
+  `Message.Extra`, which carry one vendor's parameters. Prefer the shared
+  fields (`Reasoning`, `Tools`, `ResponseFormat`) for anything that must survive
+  a switch.
+- Work that already exists at a vendor stays there. `Batch.Ref()` (and
+  `File`, `ImageTask` references) names the vendor that accepted the work, and
+  polling, cancelling and reading results go to it, so keep that provider
+  configured until the work is collected. New batches follow the current
+  configuration.
+- A `Client` is immutable. To change configuration at runtime, build a new
+  `Client` and swap it behind an `atomic.Pointer[llm.Client]`; in-flight calls
+  finish on the old one.
+- Core cannot construct providers (it has no vendor dependencies), so the
+  application owns a small mapping from its configuration file to
+  `openai.New`, `claude.New` and so on; `examples/35-failover` shows the shape.
+
 ## Streaming
 
 `ChatStream` returns `iter.Seq2[*StreamEvent, error]`. Breaking out of the

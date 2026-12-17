@@ -152,9 +152,9 @@ func (c *client) ChatStream(ctx context.Context, req ChatReq) iter.Seq2[*StreamE
 			return
 		}
 		info := CallInfo{Op: OpChatStream, Start: time.Now()}
-		p, model, err := c.route(req.Model, req.Provider, CapChat)
-		info.Model = model
-		if model != req.Model {
+		targets, resolved, err := c.targets(req.Model, req.Provider, CapChat, true)
+		info.Model = resolved
+		if resolved != req.Model {
 			info.Alias = req.Model
 		}
 		defer func() { c.observe(ctx, info) }()
@@ -163,39 +163,74 @@ func (c *client) ChatStream(ctx context.Context, req ChatReq) iter.Seq2[*StreamE
 			yield(nil, err)
 			return
 		}
-		info.Provider = p.Name()
-		r := req
-		r.Model = model
-		for attempt := 1; ; attempt++ {
-			info.Attempts = attempt
-			started := false
-			var streamErr error
-			for ev, err := range p.(ChatProvider).ChatStream(ctx, r) {
-				if err != nil {
-					streamErr = err
-					break
-				}
-				started = true
-				if ev.Usage != nil {
-					info.Usage = *ev.Usage
-				}
-				if !yield(ev, nil) {
-					return
-				}
+		var errs []error
+		for i, t := range targets {
+			last := i == len(targets)-1
+			if !last && !c.breaker.allow(t.p.Name()) {
+				info.Failed = append(info.Failed, t.label()+" (circuit open)")
+				continue
 			}
+			info.Provider, info.Model, info.Alias = t.p.Name(), t.model, ""
+			if t.model != req.Model {
+				info.Alias = req.Model
+			}
+			started, streamErr := c.streamTarget(ctx, &info, t, req, yield)
 			if streamErr == nil {
+				c.breaker.record(t.p.Name(), true)
 				return
 			}
-			if started || attempt >= c.cfg.Retry.MaxAttempts || !shouldRetry(streamErr, retryAll) {
-				info.Err = streamErr
-				yield(nil, streamErr)
-				return
+			errs = append(errs, streamErr)
+			// Once events were yielded the consumer has seen this provider's
+			// output, so the stream cannot move to another one.
+			if started || !failoverable(streamErr, retryAll) {
+				c.breaker.record(t.p.Name(), !failoverable(streamErr, retryAll))
+				break
 			}
-			if serr := sleep(ctx, backoff(c.cfg.Retry, attempt, streamErr)); serr != nil {
-				info.Err = errors.Join(streamErr, serr)
-				yield(nil, info.Err)
-				return
+			c.breaker.record(t.p.Name(), false)
+			if !last {
+				info.Failed = append(info.Failed, t.label())
 			}
+		}
+		info.Err = errors.Join(errs...)
+		if len(errs) == 1 {
+			info.Err = errs[0]
+		}
+		yield(nil, info.Err)
+	}
+}
+
+// streamTarget streams from one target with the retry policy. It returns the
+// whether events were yielded and the final error (nil when the stream ended
+// or the consumer stopped).
+func (c *client) streamTarget(ctx context.Context, info *CallInfo, t target, req ChatReq,
+	yield func(*StreamEvent, error) bool) (bool, error) {
+	r := c.portable(req, req.Model, req.Provider, t.p)
+	r.Model = t.model
+	started := false
+	for attempt := 1; ; attempt++ {
+		info.Attempts = attempt
+		var streamErr error
+		for ev, err := range t.p.(ChatProvider).ChatStream(ctx, r) {
+			if err != nil {
+				streamErr = err
+				break
+			}
+			started = true
+			if ev.Usage != nil {
+				info.Usage = *ev.Usage
+			}
+			if !yield(ev, nil) {
+				return started, nil
+			}
+		}
+		if streamErr == nil {
+			return started, nil
+		}
+		if started || attempt >= c.cfg.Retry.MaxAttempts || !shouldRetry(streamErr, retryAll) {
+			return started, streamErr
+		}
+		if serr := sleep(ctx, backoff(c.cfg.Retry, attempt, streamErr)); serr != nil {
+			return started, errors.Join(streamErr, serr)
 		}
 	}
 }
