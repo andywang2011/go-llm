@@ -17,6 +17,7 @@ var _ llm.ChatProvider = (*Provider)(nil)
 func Dialect() openai.Dialect {
 	d := openai.Compatible()
 	d.EchoReasoning = true
+	d.JSONObjectOnly = true // DeepSeek has JSON mode, not JSON Schema
 	d.Reasoning = reasoning
 	return d
 }

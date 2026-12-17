@@ -70,18 +70,32 @@ type FileProvider interface {
 	FileContent(ctx context.Context, ref FileRef) (io.ReadCloser, error)
 }
 
+// SpeechProvider turns text into audio.
+type SpeechProvider interface {
+	Provider
+	Speech(ctx context.Context, req SpeechReq) (*SpeechResp, error)
+}
+
+// TranscribeProvider turns audio into text.
+type TranscribeProvider interface {
+	Provider
+	Transcribe(ctx context.Context, req TranscribeReq) (*TranscribeResp, error)
+}
+
 // Capability names one optional provider feature, for [Client.Supports] and
 // [ErrUnsupported] messages.
 type Capability string
 
 // Capabilities.
 const (
-	CapChat      Capability = "chat"
-	CapEmbed     Capability = "embed"
-	CapImage     Capability = "image"
-	CapImageTask Capability = "image_task"
-	CapBatch     Capability = "batch"
-	CapFile      Capability = "file"
+	CapChat       Capability = "chat"
+	CapEmbed      Capability = "embed"
+	CapImage      Capability = "image"
+	CapImageTask  Capability = "image_task"
+	CapBatch      Capability = "batch"
+	CapFile       Capability = "file"
+	CapSpeech     Capability = "speech"
+	CapTranscribe Capability = "transcribe"
 )
 
 // Has reports whether p implements capability c.
@@ -104,6 +118,12 @@ func Has(p Provider, c Capability) bool {
 		return ok
 	case CapFile:
 		_, ok := p.(FileProvider)
+		return ok
+	case CapSpeech:
+		_, ok := p.(SpeechProvider)
+		return ok
+	case CapTranscribe:
+		_, ok := p.(TranscribeProvider)
 		return ok
 	}
 	return false

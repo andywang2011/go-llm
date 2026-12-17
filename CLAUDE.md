@@ -28,7 +28,9 @@ python3 scripts/check_no_han.py && python3 scripts/check_readme_headings.py
 | Routing | `Config.Routes`, `Aliases`, `Default`; `Client.Resolve`, `Supports` |
 | Chat | `Chat`, `ChatStream`, `CollectStream`, `StreamAccumulator`; builders `System`, `User`, `UserParts`, `ToolResult`, `PDF`, `ImageURL`, ... |
 | Embeddings | `Embed` (providers split to their per-call limit), `EmbedInChunks`, `CosineSimilarity`, `Chunk` |
-| Images | `GenerateImage`; async `SubmitImage`, `GetImageTask` |
+| Images | `GenerateImage`, `EditImage`; async `SubmitImage`, `GetImageTask` |
+| Audio | `Speech`, `Transcribe`, `AudioMIMEType` |
+| Structured output | `ChatJSON[T]`, `SchemaFor[T]`, `SchemaSetEnum`, `JSONSchema`, `JSONObject` |
 | Batches | `CreateBatch`, `GetBatch`, `CancelBatch`, `WaitBatch`, `BatchResults` |
 | Files | `UploadFile`, `GetFile`, `DeleteFile`, `FileContent` |
 | Errors | `*llm.Error`, sentinels `ErrRateLimited`, `ErrAuth`, ... |
@@ -44,7 +46,7 @@ python3 scripts/check_no_han.py && python3 scripts/check_readme_headings.py
 
 ## Rules for changing this library
 
-- File boundaries: `config.go` holds Config, defaults, validation and redaction; `client.go` holds the struct, constructor and transport helpers only; `*_iface.go` holds interfaces; each feature (`chat.go`, `stream.go`, `embedding.go`, `image.go`, `batch.go`, `file.go`) holds its request and response types and methods. No `types.go`. The same layout applies inside each provider module.
+- File boundaries: `config.go` holds Config, defaults, validation and redaction; `client.go` holds the struct, constructor and transport helpers only; `*_iface.go` holds interfaces; each feature (`chat.go`, `stream.go`, `structured.go`, `embedding.go`, `image.go`, `audio.go`, `batch.go`, `file.go`) holds its request and response types and methods. No `types.go`. The same layout applies inside each provider module.
 - New vendor: a new nested module named after the vendor, or an `openai.Dialect` when the vendor is OpenAI-compatible. Add it to `scripts/each_module.sh`, dependabot and the README table.
 - A new shared type or capability goes in the core first; providers follow.
 - A behaviour change goes in `CHANGELOG.md`, then ask the maintainer to tag. Do not touch an application's `go.mod` and do not add a `replace`.

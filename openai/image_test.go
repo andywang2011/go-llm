@@ -90,3 +90,49 @@ func TestFiles(t *testing.T) {
 		t.Fatalf("part %+v", part)
 	}
 }
+
+func TestImageOptionsAndURLInputs(t *testing.T) {
+	png := []byte("\x89PNG-source")
+	s := newServer(t, map[string]http.HandlerFunc{
+		"POST /v1/images/generations": func(w http.ResponseWriter, _ *http.Request) {
+			writeJSON(w, 200, map[string]any{"created": 1, "output_format": "webp",
+				"data": []any{map[string]any{"b64_json": base64.StdEncoding.EncodeToString([]byte("img"))}}})
+		},
+		"POST /v1/images/edits": func(w http.ResponseWriter, _ *http.Request) {
+			writeJSON(w, 200, map[string]any{"created": 1,
+				"data": []any{map[string]any{"b64_json": base64.StdEncoding.EncodeToString([]byte("edited"))}}})
+		},
+		"GET /assets/source.png": func(w http.ResponseWriter, r *http.Request) {
+			if r.Header.Get("Authorization") != "" {
+				t.Error("credentials sent to the image host")
+			}
+			w.Header().Set("Content-Type", "image/png")
+			_, _ = w.Write(png)
+		},
+	})
+	c := newClient(t, newProvider(t, s, nil))
+	ctx := context.Background()
+	resp, err := c.GenerateImage(ctx, llm.ImageReq{Model: "gpt-image-1", Prompt: "logo", Background: "transparent",
+		Format: "webp", Compression: 80, Moderation: "low"})
+	if err != nil || resp.Images[0].MIMEType != "image/webp" {
+		t.Fatalf("%v %+v", err, resp)
+	}
+	b := s.last(t).json(t)
+	if b["background"] != "transparent" || b["output_compression"] != float64(80) || b["moderation"] != "low" {
+		t.Fatalf("body %v", b)
+	}
+
+	resp, err = c.EditImage(ctx, llm.ImageReq{Model: "gpt-image-1", Prompt: "add a hat", InputFidelity: "high",
+		Inputs: []llm.ImageInput{{URL: s.URL + "/assets/source.png"}}})
+	if err != nil || string(resp.Images[0].Data) != "edited" {
+		t.Fatalf("%v %+v", err, resp)
+	}
+	edit := s.last(t)
+	fields, files := form(t, edit)
+	if fields["input_fidelity"] != "high" || files["image[]"] == "" && files["image"] == "" {
+		t.Fatalf("fields %v files %v", fields, files)
+	}
+	if !strings.Contains(string(edit.Body), "\x89PNG-source") {
+		t.Fatal("downloaded image not uploaded")
+	}
+}

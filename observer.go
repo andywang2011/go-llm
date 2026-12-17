@@ -24,6 +24,8 @@ const (
 	OpFileGet      Op = "file_get"
 	OpFileDelete   Op = "file_delete"
 	OpFileContent  Op = "file_content"
+	OpSpeech       Op = "speech"
+	OpTranscribe   Op = "transcribe"
 )
 
 // CallInfo describes one finished [Client] call. It never carries prompt or

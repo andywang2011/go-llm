@@ -2,6 +2,7 @@ package llm_test
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"strings"
@@ -282,4 +283,88 @@ func ExampleError() {
 	// Output:
 	// shorten the prompt
 	// fake 400 context_length_exceeded
+}
+
+func ExampleChatJSON() {
+	type Meta struct {
+		Title    string   `json:"title" desc:"at most 12 words"`
+		Tags     []string `json:"tags"`
+		Language string   `json:"language" enum:"en,zh,ja"`
+	}
+	fake := llmtest.New("fake").ReplyText(`{"title":"Q3 retail report","tags":["retail"],"language":"en"}`)
+	c, _ := llm.New(llm.Config{Providers: []llm.Provider{fake}})
+
+	// The JSON Schema is built from Meta; the answer is decoded into it.
+	meta, resp, err := llm.ChatJSON[Meta](context.Background(), c, llm.ChatReq{
+		Model:    "gpt-4o-mini",
+		Messages: []llm.Message{llm.System("Extract metadata."), llm.User("...document text...")},
+	})
+	if err != nil {
+		panic(err) // resp, when not nil, holds the raw answer for logging
+	}
+	fmt.Println(meta.Title, meta.Tags, meta.Language, resp.FinishReason)
+	fmt.Println(fake.ChatRequests()[0].ResponseFormat.Type)
+	// Output:
+	// Q3 retail report [retail] en stop
+	// json_schema
+}
+
+func ExampleSchemaFor() {
+	type Item struct {
+		Name   string  `json:"name" desc:"product name"`
+		Price  float64 `json:"price"`
+		Status *string `json:"status" enum:"new,used"`
+	}
+	s, _ := llm.SchemaFor[Item]()
+	b, _ := json.Marshal(s)
+	fmt.Println(string(b))
+	// Output:
+	// {"additionalProperties":false,"properties":{"name":{"description":"product name","type":"string"},"price":{"type":"number"},"status":{"enum":["new","used",null],"type":["string","null"]}},"required":["name","price","status"],"type":"object"}
+}
+
+func ExampleSchemaSetEnum() {
+	type Meta struct {
+		Tags []string `json:"tags"`
+	}
+	schema := llm.MustSchemaFor[Meta]()
+	tagsFromDB := []string{"retail", "finance"} // known only at run time
+	_ = llm.SchemaSetEnum(schema, "tags", tagsFromDB)
+	b, _ := json.Marshal(schema["properties"])
+	fmt.Println(string(b))
+	// Output:
+	// {"tags":{"items":{"enum":["retail","finance"],"type":"string"},"type":"array"}}
+}
+
+func ExampleClient_speech() {
+	c, _ := llm.New(llm.Config{Providers: []llm.Provider{llmtest.New("fake")}})
+	ctx := context.Background()
+	sp, err := c.Speech(ctx, llm.SpeechReq{Model: "gpt-4o-mini-tts", Text: "Your order has shipped", Voice: "coral", Format: "mp3"})
+	if err != nil {
+		panic(err)
+	}
+	// os.WriteFile("notice.mp3", sp.Audio, 0o600)
+	tr, err := c.Transcribe(ctx, llm.TranscribeReq{Model: "gpt-4o-transcribe", Audio: sp.Audio, Filename: "notice.mp3"})
+	if err != nil {
+		panic(err)
+	}
+	fmt.Println(tr.Text)
+	// Output: Your order has shipped
+}
+
+func ExampleClient_editImage() {
+	fake := llmtest.New("fake")
+	c, _ := llm.New(llm.Config{Providers: []llm.Provider{fake}})
+	photo := []byte("...png bytes...")
+	resp, err := c.EditImage(context.Background(), llm.ImageReq{
+		Model:         "gpt-image-1",
+		Prompt:        "Add a red scarf; keep everything else",
+		Inputs:        []llm.ImageInput{{Data: photo, MIMEType: "image/png"}},
+		InputFidelity: "high",
+		Background:    "transparent",
+	})
+	if err != nil {
+		panic(err)
+	}
+	fmt.Println(len(resp.Images), fake.ImageRequests()[0].InputFidelity)
+	// Output: 1 high
 }

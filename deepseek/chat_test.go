@@ -172,3 +172,26 @@ func TestConfig(t *testing.T) {
 		t.Fatal("name or compat")
 	}
 }
+
+func TestJSONSchemaFallsBackToJSONMode(t *testing.T) {
+	f := newFake(t, func(w http.ResponseWriter, _ *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		_ = json.NewEncoder(w).Encode(completion(map[string]any{"role": "assistant", "content": `{"city":"Paris"}`}, "stop"))
+	})
+	c := newClient(t, f)
+	type answer struct {
+		City string `json:"city"`
+	}
+	got, _, err := llm.ChatJSON[answer](context.Background(), c, llm.ChatReq{Model: "deepseek-v4-flash",
+		Messages: []llm.Message{llm.System("Be terse."), llm.User("Capital of France?")}})
+	if err != nil || got.City != "Paris" {
+		t.Fatalf("%v %+v", err, got)
+	}
+	b := f.body(0)
+	msgs := b["messages"].([]any)
+	first := msgs[0].(map[string]any)
+	if b["response_format"].(map[string]any)["type"] != "json_object" || first["role"] != "system" ||
+		!strings.Contains(first["content"].(string), `"city"`) || len(msgs) != 3 {
+		t.Fatalf("body %v", b)
+	}
+}

@@ -92,6 +92,33 @@ behaviour. DeepSeek has no embedding API, so its provider does not implement
 `EmbedProvider`; route embedding models to another vendor. Vectors from
 different models are not comparable.
 
+## Structured output
+
+`SchemaFor[T]` turns a Go type into the strict JSON Schema form (all
+properties required, no additional properties, pointers nullable) so the
+answer type is written once, as a struct. `ChatJSON[T]` sends it and
+decodes; a truncated answer (finish reason length) is an error rather than
+broken JSON. Vendors differ:
+
+| Vendor | Mechanism |
+|---|---|
+| OpenAI | `response_format` json_schema, strict |
+| Gemini | `responseJsonSchema` with JSON MIME type |
+| Qwen | json_schema on qwen-plus / qwen-max; `JSONObjectOnly` for others |
+| DeepSeek | JSON mode plus the schema in a system message (automatic) |
+
+JSON mode guarantees syntax, not shape: validate business rules after
+decoding.
+
+## Audio
+
+| Vendor | Speech | Transcribe |
+|---|---|---|
+| OpenAI | /audio/speech, any format | /audio/transcriptions, segments with whisper-1 |
+| Gemini | TTS models, PCM wrapped as WAV | any audio model via generateContent |
+| Qwen | native Qwen-TTS, URL downloaded | Qwen-ASR via compatible chat |
+| DeepSeek | none | none |
+
 ## Gateways
 
 `HeaderFunc` adds headers per model to every request. `HigressHeaders`
@@ -118,6 +145,6 @@ gateway.
 
 ## Roadmap
 
-- P2: Claude (anthropic-sdk-go), Doubao (Volcengine Ark), speech (TTS and
-  transcription), rerank, token counting.
+- P2: Claude (anthropic-sdk-go), Doubao (Volcengine Ark), rerank, token
+  counting, streaming speech.
 - P3: video generation, realtime sessions, the OpenAI Responses API.

@@ -56,6 +56,10 @@ type Config struct {
 	// MaxEmbedInputs is the most inputs sent in one embedding request; Embed
 	// splits larger requests. Zero means DefaultMaxEmbedInputs.
 	MaxEmbedInputs int
+	// JSONObjectOnly sends json_schema requests as JSON mode plus the schema
+	// in a system message, for Qwen models without JSON Schema support (only
+	// the qwen-plus and qwen-max families have it, in non-thinking mode).
+	JSONObjectOnly bool
 }
 
 // ConfigDefault returns a Config with the defaults filled in; set APIKey.

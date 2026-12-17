@@ -32,6 +32,16 @@ modules `openai`, `gemini`, `qwen` and `deepseek` share the version number.
 - Embeddings split large requests to each vendor's per-call limit
   (`MaxEmbedInputs`: OpenAI 2048, Gemini 100, Qwen 10); `llm.EmbedInChunks`
   does the same for custom providers.
+- Audio: `Client.Speech` (text to speech) and `Client.Transcribe` (speech to
+  text) on OpenAI, Gemini and Qwen; `llmtest.Fake` round-trips them.
+- Structured output: `SchemaFor` / `MustSchemaFor` build JSON Schema from Go
+  types (`json`, `desc`, `enum` tags; pointers are nullable), `ChatJSON`
+  returns a typed result, `SchemaSetEnum` sets run-time enums,
+  `SchemaInstruction` and `openai.Dialect.JSONObjectOnly` fall back to JSON
+  mode (DeepSeek; Qwen with `Config.JSONObjectOnly`).
+- Images: `Client.EditImage`; `ImageReq` gains `Background`, `Compression`,
+  `Moderation`, `Style` and `InputFidelity`; OpenAI edit inputs and masks may
+  be URLs (downloaded without credentials).
 - `openai.Dialect.EchoReasoning` sends earlier reasoning back in the
   dialect's reasoning field.
 

@@ -17,7 +17,12 @@
 // # Capabilities
 //
 // Chat and streaming (Chat Completions API), embeddings, image generation and
-// editing, batches (JSONL upload + Batch API) and files. Text, image, PDF
+// editing (with mask, several input images, transparent background,
+// compression, input fidelity; inputs by bytes or URL), speech
+// (/audio/speech), transcription (/audio/transcriptions, segments with
+// whisper-1), batches (JSONL upload + Batch API) and files. Dialect
+// JSONObjectOnly turns JSON Schema requests into JSON mode for vendors
+// without JSON Schema. Text, image, PDF
 // (inline bytes or file id) and audio inputs are supported; PDF by URL is not
 // (download it and pass the bytes).
 //

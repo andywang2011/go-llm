@@ -25,6 +25,19 @@ type ImageReq struct {
 	Quality string
 	// Format is the output format: "png", "jpeg" or "webp".
 	Format string
+	// Background is "transparent", "opaque" or "auto" where supported
+	// (OpenAI gpt-image; transparent needs png or webp).
+	Background string
+	// Compression is the jpeg/webp compression level 1-100 where supported;
+	// 0 leaves the default.
+	Compression int
+	// Moderation is the vendor's moderation level ("auto", "low") where supported.
+	Moderation string
+	// Style is "vivid" or "natural" for models that take a style (dall-e-3).
+	Style string
+	// InputFidelity is "high" or "low": how closely an edit keeps the input's
+	// details (faces, logos), where supported.
+	InputFidelity string
 	// Inputs are reference or source images; non-empty means an edit.
 	Inputs []ImageInput
 	// Mask marks the region to edit (transparent pixels), where supported.
@@ -118,7 +131,23 @@ func validateImage(req *ImageReq) error {
 	if req.N < 0 {
 		return InvalidRequest("N must not be negative")
 	}
+	if req.Compression < 0 || req.Compression > 100 {
+		return InvalidRequest("Compression must be 0-100")
+	}
+	for i, in := range req.Inputs {
+		if len(in.Data) == 0 && in.URL == "" {
+			return InvalidRequest("Inputs[%d] needs Data or URL", i)
+		}
+	}
 	return nil
+}
+
+// EditImage implements [Client]: GenerateImage with at least one input image.
+func (c *client) EditImage(ctx context.Context, req ImageReq) (*ImageResp, error) {
+	if len(req.Inputs) == 0 {
+		return nil, InvalidRequest("EditImage needs at least one input image")
+	}
+	return c.GenerateImage(ctx, req)
 }
 
 // GenerateImage implements [Client]. It retries only throttled calls, since

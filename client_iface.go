@@ -22,6 +22,9 @@ type Client interface {
 
 	// GenerateImage creates images from a prompt, or edits req.Inputs.
 	GenerateImage(ctx context.Context, req ImageReq) (*ImageResp, error)
+	// EditImage edits req.Inputs (with an optional Mask) following the prompt;
+	// it is GenerateImage that requires inputs.
+	EditImage(ctx context.Context, req ImageReq) (*ImageResp, error)
 	// SubmitImage starts an asynchronous image task (vendors with an async API only).
 	SubmitImage(ctx context.Context, req ImageReq) (*ImageTask, error)
 	// GetImageTask polls an asynchronous image task once.
@@ -46,6 +49,11 @@ type Client interface {
 	DeleteFile(ctx context.Context, ref FileRef) error
 	// FileContent opens a stored file; the caller closes it.
 	FileContent(ctx context.Context, ref FileRef) (io.ReadCloser, error)
+
+	// Speech turns text into audio (text to speech).
+	Speech(ctx context.Context, req SpeechReq) (*SpeechResp, error)
+	// Transcribe turns audio into text (speech to text).
+	Transcribe(ctx context.Context, req TranscribeReq) (*TranscribeResp, error)
 
 	// Resolve reports which provider and model name a request for model would use.
 	Resolve(model string) (provider string, resolvedModel string, err error)

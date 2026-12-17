@@ -31,6 +31,19 @@
 // where Extra["function"] names the edit function and Inputs and Mask must be
 // URLs. Other Extra keys are sent as parameters.
 //
+// # Audio
+//
+// Speech uses the native Qwen-TTS API (qwen3-tts-flash) and downloads the
+// returned URL. Transcribe uses Qwen-ASR (qwen3-asr-flash) through the
+// compatible chat API with an input_audio part. Both follow the DashScope
+// documentation of December 2026.
+//
+// # Structured output
+//
+// JSON Schema works on the qwen-plus and qwen-max families in non-thinking
+// mode. For other models set [Config.JSONObjectOnly] to send JSON mode with
+// the schema in a system message.
+//
 // # Design constraints
 //
 // Same as go-llm/openai: no environment reads, retries in llm.Client,

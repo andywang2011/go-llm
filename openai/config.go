@@ -64,6 +64,11 @@ type Dialect struct {
 	// Reasoning maps llm.Reasoning to extra body fields. Nil sends OpenAI's
 	// reasoning_effort.
 	Reasoning func(r llm.Reasoning) map[string]any
+	// JSONObjectOnly marks vendors with JSON mode but no JSON Schema: a
+	// json_schema ResponseFormat is sent as json_object, and a system message
+	// carrying the schema (llm.SchemaInstruction) is put first. It also
+	// satisfies vendors that require the word "json" in the prompt.
+	JSONObjectOnly bool
 	// EchoReasoning sends the reasoning text of earlier assistant turns back
 	// in ReasoningField. DeepSeek requires it in thinking mode with tools.
 	EchoReasoning bool

@@ -183,21 +183,36 @@ func taskStatus(s string) llm.TaskStatus {
 	return llm.TaskUnknown
 }
 
-// native performs one call to the native API and decodes the JSON reply.
+// native performs one call to the native image task API.
 func (p *Provider) native(ctx context.Context, method, path, model string, extra http.Header, body any, out *taskResp) error {
+	raw, err := p.call(ctx, method, p.cfg.NativeBaseURL+path, model, extra, body)
+	if err != nil {
+		return err
+	}
+	if err := json.Unmarshal(raw, out); err != nil {
+		return &llm.Error{Provider: p.Name(), Model: model, Message: "malformed response: " + err.Error()}
+	}
+	out.raw = raw
+	return nil
+}
+
+// call sends one JSON request with the provider's key and headers and
+// returns the 2xx body. Non-2xx replies become *llm.Error, read from either
+// the native ({code, message}) or the compatible ({error: {...}}) shape.
+func (p *Provider) call(ctx context.Context, method, url, model string, extra http.Header, body any) ([]byte, error) {
 	ctx, cancel := context.WithTimeout(ctx, p.cfg.Timeout)
 	defer cancel()
 	var rd io.Reader
 	if body != nil {
 		b, err := json.Marshal(body)
 		if err != nil {
-			return fmt.Errorf("qwen: encode request: %w", err)
+			return nil, fmt.Errorf("qwen: encode request: %w", err)
 		}
 		rd = bytes.NewReader(b)
 	}
-	req, err := http.NewRequestWithContext(ctx, method, p.cfg.NativeBaseURL+path, rd)
+	req, err := http.NewRequestWithContext(ctx, method, url, rd)
 	if err != nil {
-		return fmt.Errorf("qwen: %w", err)
+		return nil, fmt.Errorf("qwen: %w", err)
 	}
 	for k, v := range llm.MergeHeaders(p.cfg.Headers, p.cfg.HeaderFunc, model, extra) {
 		req.Header[k] = v
@@ -208,32 +223,49 @@ func (p *Provider) native(ctx context.Context, method, path, model string, extra
 	}
 	resp, err := p.hc.Do(req)
 	if err != nil {
-		return err
+		return nil, err
 	}
 	defer resp.Body.Close()
 	raw, err := io.ReadAll(io.LimitReader(resp.Body, maxNativeBody+1))
 	if err != nil {
-		return err
+		return nil, err
 	}
 	if len(raw) > maxNativeBody {
-		return &llm.Error{Provider: p.Name(), Model: model, StatusCode: resp.StatusCode, Message: "response too large"}
+		return nil, &llm.Error{Provider: p.Name(), Model: model, StatusCode: resp.StatusCode, Message: "response too large"}
 	}
-	if err := json.Unmarshal(raw, out); err != nil && resp.StatusCode < 300 {
-		return &llm.Error{Provider: p.Name(), Model: model, StatusCode: resp.StatusCode, Message: "malformed response: " + err.Error()}
+	if resp.StatusCode < 300 {
+		return raw, nil
 	}
-	out.raw = raw
-	if resp.StatusCode >= 300 {
-		msg := out.Message
-		if msg == "" {
-			msg = strings.TrimSpace(string(raw))
-			if len(msg) > 300 {
-				msg = msg[:300] + "..."
-			}
+	var e struct {
+		RequestID string `json:"request_id"`
+		Code      string `json:"code"`
+		Message   string `json:"message"`
+		Error     struct {
+			Code    any    `json:"code"`
+			Type    string `json:"type"`
+			Message string `json:"message"`
+		} `json:"error"`
+	}
+	_ = json.Unmarshal(raw, &e)
+	msg, code := e.Message, e.Code
+	if msg == "" {
+		msg = e.Error.Message
+	}
+	if code == "" && e.Error.Code != nil {
+		code = fmt.Sprint(e.Error.Code)
+	}
+	if msg == "" {
+		msg = strings.TrimSpace(string(raw))
+		if len(msg) > 300 {
+			msg = msg[:300] + "..."
 		}
-		return &llm.Error{Provider: p.Name(), Model: model, StatusCode: resp.StatusCode, Code: out.Code,
-			Message: msg, RequestID: out.RequestID, RetryAfter: llm.RetryAfterHeader(resp.Header)}
 	}
-	return nil
+	rid := e.RequestID
+	if rid == "" {
+		rid = resp.Header.Get("X-Dashscope-Request-Id")
+	}
+	return nil, &llm.Error{Provider: p.Name(), Model: model, StatusCode: resp.StatusCode, Code: code, Type: e.Error.Type,
+		Message: msg, RequestID: rid, RetryAfter: llm.RetryAfterHeader(resp.Header)}
 }
 
 func mergeHeader(a, b http.Header) http.Header {

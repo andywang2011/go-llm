@@ -23,6 +23,13 @@
 // turn, it is echoed in reasoning_content, which DeepSeek requires for tool
 // calls in thinking mode. Keep resp.Message unchanged when you append it.
 //
+// # Structured output
+//
+// DeepSeek has JSON mode but not JSON Schema: a JSON Schema request (for
+// example from llm.ChatJSON) is sent as JSON mode with the schema in a
+// system message, so the same code works; check values the schema cannot
+// enforce.
+//
 // # Usage
 //
 // Cache hits (prompt_cache_hit_tokens) are reported as

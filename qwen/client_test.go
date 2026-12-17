@@ -250,3 +250,56 @@ func TestEmbedSplitsIntoTens(t *testing.T) {
 		t.Fatalf("request %s %v", reqs[0].Path, reqs[0].Body)
 	}
 }
+
+func TestSpeechDownloadsAudio(t *testing.T) {
+	var f *fake
+	f = newFake(t, func(w http.ResponseWriter, r *http.Request) {
+		switch r.URL.Path {
+		case "/api/v1/services/aigc/multimodal-generation/generation":
+			writeJSON(w, 200, map[string]any{"output": map[string]any{"audio": map[string]any{"url": f.URL + "/oss/a.wav"}},
+				"usage": map[string]any{"input_tokens": 5, "output_tokens": 40, "total_tokens": 45}})
+		case "/oss/a.wav":
+			if r.Header.Get("Authorization") != "" {
+				t.Error("key sent to the download host")
+			}
+			w.Header().Set("Content-Type", "audio/wav")
+			_, _ = w.Write([]byte("RIFF-qwen"))
+		}
+	})
+	c := newClient(t, f)
+	resp, err := c.Speech(context.Background(), llm.SpeechReq{Model: "qwen3-tts-flash", Text: "hello", Language: "English"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if string(resp.Audio) != "RIFF-qwen" || resp.URL == "" || resp.Usage.TotalTokens != 45 {
+		t.Fatalf("resp %+v", resp)
+	}
+	in := f.all()[0].Body["input"].(map[string]any)
+	if in["voice"] != "Cherry" || in["language_type"] != "English" || in["text"] != "hello" {
+		t.Fatalf("input %v", in)
+	}
+}
+
+func TestTranscribeASR(t *testing.T) {
+	f := newFake(t, func(w http.ResponseWriter, r *http.Request) {
+		writeJSON(w, 200, map[string]any{"choices": []any{map[string]any{"message": map[string]any{
+			"role": "assistant", "content": "ni hao", "annotations": []any{map[string]any{"language": "zh"}}}}},
+			"usage": map[string]any{"prompt_tokens": 10, "completion_tokens": 2, "total_tokens": 12, "seconds": 3}})
+	})
+	c := newClient(t, f)
+	resp, err := c.Transcribe(context.Background(), llm.TranscribeReq{Model: "qwen3-asr-flash", Audio: []byte("ID3"),
+		Filename: "a.mp3", Prompt: "names: Lin", Language: "zh"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if resp.Text != "ni hao" || resp.Language != "zh" || resp.Duration != 3 {
+		t.Fatalf("resp %+v", resp)
+	}
+	r := f.all()[0]
+	msgs := r.Body["messages"].([]any)
+	audio := msgs[1].(map[string]any)["content"].([]any)[0].(map[string]any)["input_audio"].(map[string]any)["data"].(string)
+	if r.Path != "/compatible-mode/v1/chat/completions" || !strings.HasPrefix(audio, "data:audio/mpeg;base64,") ||
+		r.Body["asr_options"].(map[string]any)["language"] != "zh" {
+		t.Fatalf("request %s %v", r.Path, r.Body)
+	}
+}

@@ -55,6 +55,14 @@ func (p *Provider) ChatStream(ctx context.Context, req llm.ChatReq) iter.Seq2[*l
 func (p *Provider) chatParams(req llm.ChatReq, stream bool) (sdk.ChatCompletionNewParams, error) {
 	var params sdk.ChatCompletionNewParams
 	params.Model = req.Model
+	if rf := req.ResponseFormat; rf != nil && p.cfg.Dialect.JSONObjectOnly && (rf.Type == "json_schema" || rf.Type == "json_object") {
+		instr, err := llm.SchemaInstruction(rf)
+		if err != nil {
+			return params, llm.InvalidRequest("response schema: %v", err)
+		}
+		req.Messages = append([]llm.Message{llm.System(instr)}, req.Messages...)
+		req.ResponseFormat = llm.JSONObject()
+	}
 	msgs, err := p.toMessages(req.Messages)
 	if err != nil {
 		return params, err

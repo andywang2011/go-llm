@@ -11,10 +11,12 @@ import (
 )
 
 // Provider is the OpenAI (or OpenAI-compatible) provider. It implements
-// llm.ChatProvider, llm.EmbedProvider, llm.ImageProvider, llm.BatchProvider
-// and llm.FileProvider.
+// llm.ChatProvider, llm.EmbedProvider, llm.ImageProvider, llm.BatchProvider,
+// llm.FileProvider, llm.SpeechProvider and llm.TranscribeProvider.
 type Provider struct {
 	cfg        Config
+	hc         *http.Client
+	audio      sdk.AudioService
 	chat       sdk.ChatCompletionService
 	embeddings sdk.EmbeddingService
 	images     sdk.ImageService
@@ -23,11 +25,13 @@ type Provider struct {
 }
 
 var (
-	_ llm.ChatProvider  = (*Provider)(nil)
-	_ llm.EmbedProvider = (*Provider)(nil)
-	_ llm.ImageProvider = (*Provider)(nil)
-	_ llm.BatchProvider = (*Provider)(nil)
-	_ llm.FileProvider  = (*Provider)(nil)
+	_ llm.ChatProvider       = (*Provider)(nil)
+	_ llm.EmbedProvider      = (*Provider)(nil)
+	_ llm.ImageProvider      = (*Provider)(nil)
+	_ llm.BatchProvider      = (*Provider)(nil)
+	_ llm.FileProvider       = (*Provider)(nil)
+	_ llm.SpeechProvider     = (*Provider)(nil)
+	_ llm.TranscribeProvider = (*Provider)(nil)
 )
 
 // New builds a provider from cfg.
@@ -56,6 +60,8 @@ func New(cfg Config) (*Provider, error) {
 	// which would read OPENAI_* environment variables.
 	return &Provider{
 		cfg:        cfg,
+		hc:         hc,
+		audio:      sdk.NewAudioService(opts...),
 		chat:       sdk.NewChatService(opts...).Completions,
 		embeddings: sdk.NewEmbeddingService(opts...),
 		images:     sdk.NewImageService(opts...),
@@ -78,6 +84,7 @@ type SDKServices struct {
 	Images     sdk.ImageService
 	Files      sdk.FileService
 	Batches    sdk.BatchService
+	Audio      sdk.AudioService
 }
 
 // SDK returns the underlying openai-go services, already configured with the
@@ -85,7 +92,7 @@ type SDKServices struct {
 // not applied automatically: pass [Provider.RequestOptions].
 // The returned value is a copy: changing it does not affect the provider.
 func (p *Provider) SDK() *SDKServices {
-	return &SDKServices{Chat: p.chat, Embeddings: p.embeddings, Images: p.images, Files: p.files, Batches: p.batches}
+	return &SDKServices{Chat: p.chat, Embeddings: p.embeddings, Images: p.images, Files: p.files, Batches: p.batches, Audio: p.audio}
 }
 
 // RequestOptions returns the per-call options the provider itself uses for

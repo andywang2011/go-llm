@@ -54,6 +54,8 @@ func New(cfg Config) (*Provider, error) {
 	if hc == nil {
 		hc = &http.Client{}
 	}
+	d := Dialect()
+	d.JSONObjectOnly = cfg.JSONObjectOnly
 	op, err := openai.New(openai.Config{
 		Name:           cfg.Name,
 		BaseURL:        cfg.BaseURL,
@@ -62,7 +64,7 @@ func New(cfg Config) (*Provider, error) {
 		HeaderFunc:     cfg.HeaderFunc,
 		Timeout:        cfg.Timeout,
 		HTTPClient:     hc,
-		Dialect:        Dialect(),
+		Dialect:        d,
 		MaxEmbedInputs: cfg.MaxEmbedInputs,
 	})
 	if err != nil {

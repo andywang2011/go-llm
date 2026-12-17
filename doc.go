@@ -2,8 +2,8 @@
 //
 // Application code talks to a single [Client] and names a model; the client
 // routes the call to the [Provider] that serves that model and translates the
-// vendor-neutral request ([ChatReq], [EmbedReq], [ImageReq], [BatchCreateReq],
-// [FileUploadReq]) into that vendor's API.
+// vendor-neutral request ([ChatReq], [EmbedReq], [ImageReq], [SpeechReq],
+// [TranscribeReq], [BatchCreateReq], [FileUploadReq]) into that vendor's API.
 //
 //	c, err := llm.New(llm.Config{
 //		Providers: []llm.Provider{openaiProvider, geminiProvider, qwenProvider},
@@ -28,7 +28,8 @@
 //     Doubao, gateways).
 //   - github.com/andywang2011/go-llm/gemini: the official google.golang.org/genai SDK.
 //   - github.com/andywang2011/go-llm/qwen: Alibaba DashScope (OpenAI-compatible
-//     mode plus the native asynchronous image API).
+//     mode plus the native image, speech and recognition APIs).
+//   - github.com/andywang2011/go-llm/deepseek: DeepSeek chat.
 //
 // The llmtest sub-package is an in-memory provider for application tests.
 //
@@ -44,9 +45,17 @@
 //
 // A provider implements only the capability interfaces it supports
 // ([ChatProvider], [EmbedProvider], [ImageProvider], [ImageTaskProvider],
-// [BatchProvider], [FileProvider]). Calling a capability the routed provider
+// [SpeechProvider], [TranscribeProvider], [BatchProvider], [FileProvider]). Calling a capability the routed provider
 // lacks returns an error matching [ErrUnsupported]; [Client.Supports] reports it
 // up front.
+//
+// # Structured output
+//
+// [ChatJSON] asks for JSON matching a Go type and decodes it: the schema comes
+// from [SchemaFor] (json, desc and enum struct tags), [SchemaSetEnum] narrows
+// values known only at run time, and [JSONObject] is plain JSON mode.
+// Providers for vendors without JSON Schema support fall back to JSON mode
+// with the schema in a system message ([SchemaInstruction]).
 //
 // # Gateways
 //

@@ -11,6 +11,8 @@
 // the queue is empty, chat echoes the last user message. Embeddings are
 // deterministic per input text. Batches complete immediately and run every
 // item through the chat logic. Image tasks succeed on their second poll.
+// Speech encodes the text into fake audio that Transcribe turns back into
+// the same text, so a speak-then-transcribe flow round-trips.
 package llmtest
 
 import (
@@ -440,6 +442,37 @@ func (f *Fake) FileContent(ctx context.Context, ref llm.FileRef) (io.ReadCloser,
 	data := f.files[ref.ID].data
 	f.mu.Unlock()
 	return io.NopCloser(bytes.NewReader(data)), nil
+}
+
+// fakeAudioPrefix marks audio produced by Speech.
+const fakeAudioPrefix = "FAKE-AUDIO:"
+
+// Speech implements [llm.SpeechProvider]: the audio is the text with a
+// marker prefix, labelled audio/wav.
+func (f *Fake) Speech(ctx context.Context, req llm.SpeechReq) (*llm.SpeechResp, error) {
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
+	return &llm.SpeechResp{Model: req.Model, Provider: f.name, Audio: []byte(fakeAudioPrefix + req.Text), MIMEType: "audio/wav",
+		Usage: llm.Usage{InputTokens: int64(len(strings.Fields(req.Text)))}}, nil
+}
+
+// Transcribe implements [llm.TranscribeProvider]: audio made by Speech
+// returns its text; other audio returns "transcript of N bytes".
+func (f *Fake) Transcribe(ctx context.Context, req llm.TranscribeReq) (*llm.TranscribeResp, error) {
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
+	text := fmt.Sprintf("transcript of %d bytes", len(req.Audio))
+	if t, ok := strings.CutPrefix(string(req.Audio), fakeAudioPrefix); ok {
+		text = t
+	}
+	resp := &llm.TranscribeResp{Model: req.Model, Provider: f.name, Text: text, Language: req.Language,
+		Duration: float64(len(strings.Fields(text))) / 2.5}
+	if req.Timestamps {
+		resp.Segments = []llm.Segment{{Start: 0, End: resp.Duration, Text: text}}
+	}
+	return resp, nil
 }
 
 func lastUserText(req llm.ChatReq) string {
