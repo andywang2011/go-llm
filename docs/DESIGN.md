@@ -17,9 +17,9 @@ application
     |
 llm.Provider + capability interfaces (ChatProvider, EmbedProvider, ...)
     |
-provider modules: openai | gemini | qwen | deepseek | your own
+provider modules: openai | gemini | qwen | claude | deepseek | your own
     |
-official SDKs (openai-go, genai) or plain HTTP (DashScope native)
+official SDKs (openai-go, genai, anthropic-sdk-go) or plain HTTP (DashScope native)
 ```
 
 The core module has no third-party dependencies. Each provider module
@@ -92,6 +92,17 @@ behaviour. DeepSeek has no embedding API, so its provider does not implement
 `EmbedProvider`; route embedding models to another vendor. Vectors from
 different models are not comparable.
 
+## Rerank and token counting
+
+`Rerank` orders candidate documents by relevance to a query, the second stage
+after `Embed`: scores are comparable within one response only, results come
+best first, and `TopN` and `ReturnDocuments` shape the reply. Today qwen
+implements it (qwen3-rerank, gte-rerank-v2). `CountTokens` returns the input
+tokens of a conversation without generating, for budgeting and truncation;
+claude and gemini implement it. The OpenAI Chat Completions API and the
+OpenAI-compatible vendors have no counting endpoint, so they return
+`ErrUnsupported`.
+
 ## Structured output
 
 `SchemaFor[T]` turns a Go type into the strict JSON Schema form (all
@@ -145,6 +156,6 @@ gateway.
 
 ## Roadmap
 
-- P2: Claude (anthropic-sdk-go), Doubao (Volcengine Ark), rerank, token
-  counting, streaming speech.
+- Done in P2: Claude, rerank, token counting, DeepSeek streaming speech.
+- P2 remaining: Doubao (Volcengine Ark).
 - P3: video generation, realtime sessions, the OpenAI Responses API.

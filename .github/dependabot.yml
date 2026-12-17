@@ -1,7 +1,7 @@
 version: 2
 updates:
   - package-ecosystem: gomod
-    directories: ["/", "/openai", "/gemini", "/qwen", "/deepseek"]
+    directories: ["/", "/openai", "/gemini", "/qwen", "/claude", "/deepseek"]
     schedule:
       interval: weekly
     commit-message:

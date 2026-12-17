@@ -98,7 +98,8 @@ func (e *Error) Is(target error) bool {
 			strings.Contains(code, "resource_exhausted") || strings.Contains(code, "throttl")
 	case ErrContextTooLong:
 		return strings.Contains(code, "context_length") || strings.Contains(code, "context_window") ||
-			strings.Contains(strings.ToLower(e.Message), "maximum context length")
+			strings.Contains(strings.ToLower(e.Message), "maximum context length") ||
+			strings.Contains(strings.ToLower(e.Message), "prompt is too long")
 	case ErrContentFiltered:
 		return strings.Contains(code, "content_filter") || strings.Contains(code, "content_policy") ||
 			strings.Contains(code, "safety") || strings.Contains(code, "data_inspection")

@@ -5,7 +5,7 @@
 ## v0.1.0
 
 First release. Core module `github.com/andywang2011/go-llm` and provider
-modules `openai`, `gemini`, `qwen` and `deepseek` share the version number.
+modules `openai`, `gemini`, `qwen`, `claude` and `deepseek` share the version number.
 
 ### Added
 
@@ -29,8 +29,11 @@ modules `openai`, `gemini`, `qwen` and `deepseek` share the version number.
   qwen-long `fileid://` handling.
 - Rerank (`Client.Rerank`, `llm.RerankProvider`): qwen via the native text
   rerank API (qwen3-rerank, gte-rerank-v2).
-- `Client.CountTokens` (`llm.CountTokensProvider`): gemini. The Developer API
+- `Client.CountTokens` (`llm.CountTokensProvider`): claude and gemini. The Developer API
   takes no system prompt or tools there, so they are counted as plain text.
+- `claude`: Claude on anthropic-sdk-go: chat, streaming, extended and adaptive
+  thinking with signature round-trip, native JSON Schema output, PDF and image
+  parts, token counting, Message Batches and the Files API.
 - `deepseek`: DeepSeek chat and streaming with the thinking switch,
   reasoning_effort, reasoning echo for tool calls and cache-hit usage;
   `ChatOptions` (thinking, logprobs, safety_check, title, user_id, web search

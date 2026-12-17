@@ -7,9 +7,9 @@
 
 ## Scope
 
-- Multi-module repository. Core `github.com/andywang2011/go-llm` (package `llm`, no third-party dependencies) plus provider modules `openai`, `gemini`, `qwen`, `deepseek`, each its own `go.mod`, and `examples` (not published).
+- Multi-module repository. Core `github.com/andywang2011/go-llm` (package `llm`, no third-party dependencies) plus provider modules `openai`, `gemini`, `qwen`, `claude`, `deepseek`, each its own `go.mod`, and `examples` (not published).
 - Consumers: applications that call several LLM vendors through one API, directly or through an AI gateway.
-- `git tag` and the CHANGELOG are authoritative for versions. Tag order: core `v0.x.y` first, then `openai/v0.x.y`, then `gemini/`, `qwen/` and `deepseek/` (qwen and deepseek require openai).
+- `git tag` and the CHANGELOG are authoritative for versions. Tag order: core `v0.x.y` first, then `openai/v0.x.y`, then `gemini/`, `qwen/`, `claude/` and `deepseek/` (qwen and deepseek require openai).
 
 ## Commands
 
@@ -24,12 +24,14 @@ python3 scripts/check_no_han.py && python3 scripts/check_readme_headings.py
 
 | Area | Entry point |
 |---|---|
-| Construction | `llm.New(Config)`; providers from `openai.New`, `gemini.New`, `qwen.New`, `deepseek.New` |
+| Construction | `llm.New(Config)`; providers from `openai.New`, `gemini.New`, `qwen.New`, `claude.New`, `deepseek.New` |
 | Routing | `Config.Routes`, `Aliases`, `Default`; `Client.Resolve`, `Supports` |
 | Chat | `Chat`, `ChatStream`, `CollectStream`, `StreamAccumulator`; builders `System`, `User`, `UserParts`, `ToolResult`, `PDF`, `ImageURL`, ... |
 | Embeddings | `Embed` (providers split to their per-call limit), `EmbedInChunks`, `CosineSimilarity`, `Chunk` |
 | Images | `GenerateImage`, `EditImage`; async `SubmitImage`, `GetImageTask` |
 | Audio | `Speech`, `Transcribe`, `AudioMIMEType` |
+| Retrieval | `Rerank` (after `Embed`) |
+| Tokens | `CountTokens` |
 | Structured output | `ChatJSON[T]`, `SchemaFor[T]`, `SchemaSetEnum`, `JSONSchema`, `JSONObject` |
 | Batches | `CreateBatch`, `GetBatch`, `CancelBatch`, `WaitBatch`, `BatchResults` |
 | Files | `UploadFile`, `GetFile`, `DeleteFile`, `FileContent` |
