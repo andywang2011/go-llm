@@ -14,7 +14,7 @@ so you only download the SDKs you use.
 | `github.com/andywang2011/go-llm/openaicompat` | Shared OpenAI-protocol engine: any OpenAI-compatible API (vLLM, Moonshot, gateways) | chat, embed, image, speech, transcribe, batch, file (as far as the vendor supports) |
 | `github.com/andywang2011/go-llm/openai` | OpenAI | chat, embed, image (generate, edit, mask), speech, transcribe, batch, file |
 | `github.com/andywang2011/go-llm/gemini` | Google Gemini Developer API | chat, embed, token counting, image, speech, transcribe, batch, file |
-| `github.com/andywang2011/go-llm/qwen` | Alibaba Cloud Model Studio (DashScope) | chat, embed, rerank, image (async), speech, transcribe, batch, file |
+| `github.com/andywang2011/go-llm/qwen` | Qwen AI platform | chat, embed, rerank, image (async), speech, transcribe, batch, file |
 | `github.com/andywang2011/go-llm/claude` | Anthropic Claude | chat, thinking, token counting, batch, file (no embedding, image or audio API exists) |
 | `github.com/andywang2011/go-llm/doubao` | Doubao on Volcengine Ark | chat, embed (text and multimodal), image (Seedream), video (Seedance), file |
 | `github.com/andywang2011/go-llm/deepseek` | DeepSeek | chat, files, speech, transcription, FIM, search, fetch, OCR, models, balance (no embedding API exists) |
@@ -31,7 +31,7 @@ go get github.com/andywang2011/go-llm/openai@v0.1.0   # and/or openaicompat, gem
 ```go
 oa, err := openai.New(openai.Config{APIKey: openaiKey})
 // handle err
-qw, err := qwen.New(qwen.Config{APIKey: dashscopeKey})
+qw, err := qwen.New(qwen.Config{APIKey: qwenKey})
 // handle err
 
 c, err := llm.New(llm.Config{

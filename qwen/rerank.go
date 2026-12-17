@@ -26,7 +26,7 @@ var _ llm.RerankProvider = (*Provider)(nil)
 // response only. The multimodal qwen3-vl-rerank model needs image and video
 // documents and is not covered: call it with the SDK or a custom provider.
 //
-// API reference: https://www.alibabacloud.com/help/en/model-studio/text-rerank-api
+// API reference: https://platform.qianwenai.com/docs/openapi-reranking.json
 func (p *Provider) Rerank(ctx context.Context, req llm.RerankReq) (*llm.RerankResp, error) {
 	if len(req.Documents) > maxRerankDocuments {
 		return nil, llm.InvalidRequest("qwen: rerank takes at most %d documents per call, got %d", maxRerankDocuments, len(req.Documents))

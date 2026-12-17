@@ -500,3 +500,54 @@ func TestQwenExtensionsOnTheWire(t *testing.T) {
 		t.Fatalf("list path %s", q.Path)
 	}
 }
+
+func TestQwenMediaEndpoints(t *testing.T) {
+	f := newFake(t, func(w http.ResponseWriter, r *http.Request) {
+		switch r.URL.Path {
+		case "/api/v1/services/audio/tts/SpeechSynthesizer":
+			writeJSON(w, 200, map[string]any{"output": map[string]any{"audio": map[string]any{"data": "UklGRg=="}}})
+		case "/api/v1/services/embeddings/multimodal-embedding/multimodal-embedding":
+			writeJSON(w, 200, map[string]any{"output": map[string]any{"embeddings": []any{map[string]any{"index": 0, "type": "image", "embedding": []float64{0.1, 0.2}}}}, "usage": map[string]any{"input_tokens": 5, "total_tokens": 5}})
+		case "/api/v1/services/aigc/multimodal-generation/generation":
+			writeJSON(w, 200, map[string]any{"output": map[string]any{"choices": []any{map[string]any{"message": map[string]any{
+				"content": []any{map[string]any{"text": "INVOICE 42"}}, "ocr_result": map[string]any{"processed_text": "INVOICE 42"}}}}}, "usage": map[string]any{"total_tokens": 9}})
+		default:
+			http.NotFound(w, r)
+		}
+	})
+	p := newProvider(t, f)
+	ctx := context.Background()
+	sp, err := p.Speech(ctx, llm.SpeechReq{Model: "qwen-audio-3.1-tts-flash", Text: "hi", Voice: "v", Format: llm.AudioWAV, Speed: 1.2, Instructions: "calm", Language: "en"})
+	if err != nil || len(sp.Audio) == 0 {
+		t.Fatalf("%v %+v", err, sp)
+	}
+	in := f.all()[0].Body["input"].(map[string]any)
+	if in["format"] != "wav" || in["rate"] != 1.2 || in["instruction"] != "calm" || in["language_hints"].([]any)[0] != "en" || in["language_type"] != nil {
+		t.Fatalf("speech input %v", in)
+	}
+	mm, err := p.EmbedMultimodal(ctx, qwen.MultimodalEmbedReq{Model: "qwen3-vl-embedding", Contents: []qwen.EmbedContent{{Image: "https://x/a.png"}}, Dimension: 512, Fusion: true})
+	if err != nil || len(mm.Vectors) != 1 || mm.Types[0] != "image" {
+		t.Fatalf("%v %+v", err, mm)
+	}
+	pr := f.all()[1].Body["parameters"].(map[string]any)
+	if pr["dimension"] != float64(512) || pr["enable_fusion"] != true {
+		t.Fatalf("embed params %v", pr)
+	}
+	ocr, err := p.OCR(ctx, qwen.OCRReq{Model: "qwen3.5-ocr", Image: []byte("png"), Task: qwen.OCRKeyInformationExtraction, ResultSchema: map[string]any{"total": ""}, EnableRotate: true})
+	if err != nil || ocr.Text != "INVOICE 42" || !strings.Contains(string(ocr.Result), "INVOICE") {
+		t.Fatalf("%v %+v", err, ocr)
+	}
+	b := f.all()[2].Body
+	opts := b["parameters"].(map[string]any)["ocr_options"].(map[string]any)
+	img := b["input"].(map[string]any)["messages"].([]any)[0].(map[string]any)["content"].([]any)[0].(map[string]any)
+	if opts["task"] != "key_information_extraction" || opts["task_config"].(map[string]any)["result_schema"] == nil ||
+		!strings.HasPrefix(img["image"].(string), "data:image/png;base64,") || img["enable_rotate"] != true {
+		t.Fatalf("ocr body %v", b)
+	}
+	if text, err := p.UnderstandAudio(ctx, qwen.AudioUnderstandReq{Model: "qwen-audio-3.1-understanding", Prompt: "what is said?", AudioURL: "https://x/a.mp3", Format: "mp3", SampleRate: 16000}); err != nil || text != "INVOICE 42" {
+		t.Fatalf("%v %q", err, text)
+	}
+	if _, err := p.OCR(ctx, qwen.OCRReq{Model: "m"}); !errors.Is(err, llm.ErrInvalidRequest) {
+		t.Fatalf("empty ocr: %v", err)
+	}
+}

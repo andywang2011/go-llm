@@ -43,7 +43,7 @@ type ChatOptions struct {
 
 // Apply writes the options into req.Extra without modifying the caller's map.
 //
-// API reference: https://www.alibabacloud.com/help/en/model-studio/qwen-api-via-openai-chat-completions
+// API reference: https://platform.qianwenai.com/docs/openapi-openai-chat.json
 func (o ChatOptions) Apply(req *llm.ChatReq) {
 	extra := maps.Clone(req.Extra)
 	if extra == nil {

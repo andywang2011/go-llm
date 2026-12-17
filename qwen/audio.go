@@ -17,6 +17,9 @@ import (
 const (
 	// pathSpeech is the native Qwen-TTS endpoint, relative to NativeBaseURL.
 	pathSpeech = "/services/aigc/multimodal-generation/generation"
+	// pathSynthesizer is the SpeechSynthesizer endpoint of the qwen-audio and
+	// cosyvoice models.
+	pathSynthesizer = "/services/audio/tts/SpeechSynthesizer"
 	// DefaultVoice is used when llm.SpeechReq.Voice is empty.
 	DefaultVoice = "Cherry"
 	// maxSpeechBytes caps a downloaded speech file.
@@ -35,18 +38,37 @@ var (
 // Instructions and Speed are not supported by these models and are ignored;
 // pass other parameters through Extra.
 //
-// API reference: https://www.alibabacloud.com/help/en/model-studio/qwen-tts
+// qwen-audio-* and cosyvoice-* models use the SpeechSynthesizer endpoint
+// instead, which also honours Format (mp3, wav, pcm, opus), Speed (rate),
+// Instructions and Language (language_hints).
+//
+// API reference: https://platform.qianwenai.com/docs/api-reference/speech-synthesis/qwen-tts.md
 func (p *Provider) Speech(ctx context.Context, req llm.SpeechReq) (*llm.SpeechResp, error) {
 	voice := req.Voice
 	if voice == "" {
 		voice = DefaultVoice
 	}
 	input := map[string]any{"text": req.Text, "voice": voice}
-	if req.Language != "" {
+	path := pathSpeech
+	if usesSynthesizer(req.Model) {
+		path = pathSynthesizer
+		if req.Format != "" {
+			input["format"] = string(req.Format)
+		}
+		if req.Speed > 0 {
+			input["rate"] = req.Speed
+		}
+		if req.Instructions != "" {
+			input["instruction"] = req.Instructions
+		}
+		if req.Language != "" {
+			input["language_hints"] = []string{req.Language}
+		}
+	} else if req.Language != "" {
 		input["language_type"] = req.Language
 	}
 	maps.Copy(input, req.Extra)
-	raw, err := p.call(ctx, http.MethodPost, p.cfg.NativeBaseURL+pathSpeech, req.Model, req.Header,
+	raw, err := p.call(ctx, http.MethodPost, p.cfg.NativeBaseURL+path, req.Model, req.Header,
 		map[string]any{"model": req.Model, "input": input})
 	if err != nil {
 		return nil, err
@@ -88,6 +110,12 @@ func (p *Provider) Speech(ctx context.Context, req llm.SpeechReq) (*llm.SpeechRe
 	return out, nil
 }
 
+// usesSynthesizer reports whether model is served by the SpeechSynthesizer
+// endpoint rather than the multimodal one.
+func usesSynthesizer(model string) bool {
+	return strings.HasPrefix(model, "qwen-audio-") || strings.HasPrefix(model, "cosyvoice")
+}
+
 // fetch downloads a result URL without the provider's credentials.
 func (p *Provider) fetch(ctx context.Context, url string) ([]byte, string, error) {
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, url, nil)
@@ -123,7 +151,7 @@ func (p *Provider) fetch(ctx context.Context, url string) ([]byte, string, error
 // asr_options. Timestamps are not supported. Extra keys are merged into
 // asr_options.
 //
-// API reference: https://www.alibabacloud.com/help/en/model-studio/qwen-asr-api-reference
+// API reference: https://platform.qianwenai.com/docs/openapi-qwen-asr-api-reference.json
 func (p *Provider) Transcribe(ctx context.Context, req llm.TranscribeReq) (*llm.TranscribeResp, error) {
 	data := req.URL
 	if len(req.Audio) > 0 {

@@ -25,6 +25,8 @@ const (
 	PathWordArt = "/services/aigc/wordart/texture"
 	// PathTranscription serves file transcription models.
 	PathTranscription = "/services/audio/asr/transcription"
+	// Path3D serves Tripo 3D generation (text, image or four views to a model).
+	Path3D = "/services/aigc/video-generation/3d-generation"
 	// PathMultimodalTask serves qwen-mt-uni (send with TaskReq.Async).
 	PathMultimodalTask = "/services/aigc/multimodal-generation/generation"
 )

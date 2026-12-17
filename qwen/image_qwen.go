@@ -24,8 +24,8 @@ func isQwenImage(model string) bool { return strings.HasPrefix(model, "qwen-imag
 // editing with one to three Inputs. The call is synchronous and the images are
 // returned as URLs that expire after about 24 hours.
 //
-// API reference: https://www.alibabacloud.com/help/en/model-studio/qwen-image-api
-// and https://www.alibabacloud.com/help/en/model-studio/qwen-image-edit-api
+// API reference: https://platform.qianwenai.com/docs/openapi-qwen-image.json
+// and https://platform.qianwenai.com/docs/openapi-qwen-image-edit.json
 func (p *Provider) generateQwenImage(ctx context.Context, req llm.ImageReq) (*llm.ImageResp, error) {
 	if len(req.Inputs) > maxQwenImageInputs {
 		return nil, llm.InvalidRequest("qwen-image edits take at most %d input images", maxQwenImageInputs)

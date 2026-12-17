@@ -1,5 +1,5 @@
-// Package qwen is the go-llm provider for Alibaba Cloud Model Studio
-// (DashScope): Qwen chat, embeddings, batches and files through the
+// Package qwen is the go-llm provider for the Qwen AI platform
+// (platform.qianwenai.com): Qwen chat, embeddings, batches and files through the
 // OpenAI-compatible mode (via the go-llm/openaicompat engine), plus the native
 // asynchronous image API (Wanx / Qwen image models), which has no
 // OpenAI-compatible form.
@@ -7,8 +7,6 @@
 //	p, err := qwen.New(qwen.Config{APIKey: key})
 //	c, err := llm.New(llm.Config{Providers: []llm.Provider{p},
 //		Routes: []llm.Route{{Pattern: "qwen*", Provider: "qwen"}, {Pattern: "wan*", Provider: "qwen"}}})
-//
-// For the international site use [IntlBaseURL] and [IntlNativeBaseURL].
 //
 // # Dialect
 //
@@ -65,10 +63,9 @@
 //
 // # Hosts
 //
-// The defaults are the Qwen AI platform (platform.qianwenai.com, host
-// maas.qianwenaiapi.com). For keys issued by Alibaba Cloud Model Studio use
-// [LegacyBaseURL] and [LegacyNativeBaseURL], or the Intl pair for the
-// international site.
+// The defaults are [PlatformBaseURL] and [PlatformNativeBaseURL]
+// (maas.qianwenaiapi.com). Set Config.BaseURL and Config.NativeBaseURL to use
+// a gateway or another host.
 //
 // # Design constraints
 //
@@ -77,11 +74,10 @@
 //
 // # API documentation
 //
-//   - Base URLs: https://www.alibabacloud.com/help/en/model-studio/base-url
-//   - Rerank: https://www.alibabacloud.com/help/en/model-studio/text-rerank-api
-//   - Qwen-TTS: https://www.alibabacloud.com/help/en/model-studio/qwen-tts
-//   - Qwen AI platform: https://platform.qianwenai.com/docs/llms.txt (OpenAPI specs at /docs/openapi-*.json)
-//   - Qwen-Image: https://www.alibabacloud.com/help/en/model-studio/qwen-image-api
-//   - Qwen-Image edit: https://www.alibabacloud.com/help/en/model-studio/qwen-image-edit-api
-//   - Video: https://www.alibabacloud.com/help/en/model-studio/text-to-video-api-reference
+//   - Index and OpenAPI specs: https://platform.qianwenai.com/docs/llms.txt
+//   - Chat: https://platform.qianwenai.com/docs/openapi-openai-chat.json
+//   - Rerank: https://platform.qianwenai.com/docs/openapi-reranking.json
+//   - Qwen-TTS: https://platform.qianwenai.com/docs/api-reference/speech-synthesis/qwen-tts.md
+//   - Qwen-Image: https://platform.qianwenai.com/docs/openapi-qwen-image.json
+//   - Video: https://platform.qianwenai.com/docs/developer-guides/video-generation/text-to-video.md
 package qwen

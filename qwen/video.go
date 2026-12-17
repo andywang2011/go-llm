@@ -93,7 +93,7 @@ type VideoTask struct {
 // CreateVideo submits a video task and returns at once. Poll it with
 // [Provider.GetVideo] or wait with [Provider.WaitVideo].
 //
-// API reference: https://www.alibabacloud.com/help/en/model-studio/text-to-video-api-reference
+// API reference: https://platform.qianwenai.com/docs/developer-guides/video-generation/text-to-video.md
 func (p *Provider) CreateVideo(ctx context.Context, req VideoReq) (*VideoTask, error) {
 	if req.Model == "" {
 		return nil, llm.InvalidRequest("qwen: video Model is required")
@@ -159,7 +159,7 @@ func (p *Provider) CreateVideo(ctx context.Context, req VideoReq) (*VideoTask, e
 
 // GetVideo fetches a video task. Task ids are valid for 24 hours.
 //
-// API reference: https://www.alibabacloud.com/help/en/model-studio/text-to-video-api-reference
+// API reference: https://platform.qianwenai.com/docs/developer-guides/video-generation/text-to-video.md
 func (p *Provider) GetVideo(ctx context.Context, model, id string) (*VideoTask, error) {
 	var out taskResp
 	if err := p.native(ctx, http.MethodGet, pathTask+id, model, nil, nil, &out); err != nil {

@@ -78,7 +78,7 @@ func (p *Provider) String() string { return p.cfg.String() }
 
 // Chat implements llm.ChatProvider; file references become fileid:// system messages.
 //
-// API reference: https://www.alibabacloud.com/help/en/model-studio/base-url
+// API reference: https://platform.qianwenai.com/docs/openapi-openai-chat.json
 func (p *Provider) Chat(ctx context.Context, req llm.ChatReq) (*llm.ChatResp, error) {
 	r, err := fileIDsToSystem(req)
 	if err != nil {
@@ -89,7 +89,7 @@ func (p *Provider) Chat(ctx context.Context, req llm.ChatReq) (*llm.ChatResp, er
 
 // ChatStream implements llm.ChatProvider; file references become fileid:// system messages.
 //
-// API reference: https://www.alibabacloud.com/help/en/model-studio/base-url
+// API reference: https://platform.qianwenai.com/docs/openapi-openai-chat.json
 func (p *Provider) ChatStream(ctx context.Context, req llm.ChatReq) iter.Seq2[*llm.StreamEvent, error] {
 	r, err := fileIDsToSystem(req)
 	if err != nil {
