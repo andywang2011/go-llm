@@ -56,7 +56,7 @@ func (p *Provider) ChatStream(ctx context.Context, req llm.ChatReq) iter.Seq2[*l
 func (p *Provider) chatParams(req llm.ChatReq, stream bool) (sdk.ChatCompletionNewParams, error) {
 	var params sdk.ChatCompletionNewParams
 	params.Model = req.Model
-	if rf := req.ResponseFormat; rf != nil && p.cfg.Dialect.JSONObjectOnly && (rf.Type == "json_schema" || rf.Type == "json_object") {
+	if rf := req.ResponseFormat; rf != nil && p.cfg.Dialect.JSONObjectOnly && (rf.Type == llm.FormatJSONSchema || rf.Type == llm.FormatJSONObject) {
 		instr, err := llm.SchemaInstruction(rf)
 		if err != nil {
 			return params, llm.InvalidRequest("response schema: %v", err)
@@ -86,18 +86,18 @@ func (p *Provider) chatParams(req llm.ChatReq, stream bool) (sdk.ChatCompletionN
 	}
 	switch req.ToolChoice.Mode {
 	case "":
-	case "tool":
+	case llm.ToolModeTool:
 		params.ToolChoice = sdk.ToolChoiceOptionFunctionToolChoice(
 			sdk.ChatCompletionNamedToolChoiceFunctionParam{Name: req.ToolChoice.Name})
 	default:
-		params.ToolChoice = sdk.ChatCompletionToolChoiceOptionUnionParam{OfAuto: param.NewOpt(req.ToolChoice.Mode)}
+		params.ToolChoice = sdk.ChatCompletionToolChoiceOptionUnionParam{OfAuto: param.NewOpt(string(req.ToolChoice.Mode))}
 	}
 
 	if rf := req.ResponseFormat; rf != nil {
 		switch rf.Type {
-		case "json_object":
+		case llm.FormatJSONObject:
 			params.ResponseFormat.OfJSONObject = &shared.ResponseFormatJSONObjectParam{}
-		case "json_schema":
+		case llm.FormatJSONSchema:
 			schema, err := llm.SchemaMap(rf.Schema)
 			if err != nil {
 				return params, llm.InvalidRequest("response schema: %v", err)

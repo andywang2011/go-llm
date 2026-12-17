@@ -119,7 +119,7 @@ func (p *Provider) body(req llm.ChatReq) (map[string]any, error) {
 
 	if rf := req.ResponseFormat; rf != nil {
 		switch rf.Type {
-		case "json_schema":
+		case llm.FormatJSONSchema:
 			schema, err := llm.SchemaMap(rf.Schema)
 			if err != nil {
 				return nil, llm.InvalidRequest("response schema: %v", err)
@@ -128,7 +128,7 @@ func (p *Provider) body(req llm.ChatReq) (map[string]any, error) {
 				return nil, llm.InvalidRequest("json_schema response format needs a Schema")
 			}
 			b["output_config"] = map[string]any{"format": map[string]any{"type": "json_schema", "schema": schema}}
-		case "json_object":
+		case llm.FormatJSONObject:
 			instr, err := llm.SchemaInstruction(rf)
 			if err != nil {
 				return nil, llm.InvalidRequest("response format: %v", err)
@@ -156,11 +156,11 @@ func (p *Provider) body(req llm.ChatReq) (map[string]any, error) {
 	}
 	switch tc := req.ToolChoice; tc.Mode {
 	case "":
-	case "auto", "none":
-		b["tool_choice"] = map[string]any{"type": tc.Mode}
-	case "required":
+	case llm.ToolModeAuto, llm.ToolModeNone:
+		b["tool_choice"] = map[string]any{"type": string(tc.Mode)}
+	case llm.ToolModeRequired:
 		b["tool_choice"] = map[string]any{"type": "any"}
-	case "tool":
+	case llm.ToolModeTool:
 		b["tool_choice"] = map[string]any{"type": "tool", "name": tc.Name}
 	default:
 		return nil, llm.InvalidRequest("unknown tool choice mode %q", tc.Mode)
@@ -206,7 +206,7 @@ func reasoningParams(r llm.Reasoning) (thinking map[string]any, effort string) {
 		display["display"] = "omitted"
 	}
 	switch {
-	case r.Effort == "none":
+	case r.Effort == llm.EffortNone:
 		return map[string]any{"type": "disabled"}, ""
 	case r.BudgetTokens > 0:
 		t := map[string]any{"type": "enabled", "budget_tokens": max(r.BudgetTokens, 1024)}
@@ -216,18 +216,18 @@ func reasoningParams(r llm.Reasoning) (thinking map[string]any, effort string) {
 	switch r.Effort {
 	case "":
 		return nil, ""
-	case "minimal", "low":
+	case llm.EffortMinimal, llm.EffortLow:
 		effort = "low"
-	case "medium":
+	case llm.EffortMedium:
 		effort = "medium"
-	case "high":
+	case llm.EffortHigh:
 		effort = "high"
-	case "xhigh":
+	case llm.EffortXHigh:
 		effort = "xhigh"
-	case "max":
+	case llm.EffortMax:
 		effort = "max"
 	default:
-		effort = r.Effort
+		effort = string(r.Effort)
 	}
 	t := map[string]any{"type": "adaptive"}
 	maps.Copy(t, display)

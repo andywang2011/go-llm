@@ -6,6 +6,19 @@ import (
 	"strings"
 )
 
+// AudioFormat is an audio container or encoding.
+type AudioFormat string
+
+// Audio formats.
+const (
+	AudioMP3  AudioFormat = "mp3"
+	AudioWAV  AudioFormat = "wav"
+	AudioOpus AudioFormat = "opus"
+	AudioAAC  AudioFormat = "aac"
+	AudioFLAC AudioFormat = "flac"
+	AudioPCM  AudioFormat = "pcm"
+)
+
 // SpeechReq asks for text to be spoken (text to speech).
 type SpeechReq struct {
 	// Model is the speech model or alias (gpt-4o-mini-tts,
@@ -18,10 +31,9 @@ type SpeechReq struct {
 	// Voice is the vendor's voice name (alloy, Kore, Cherry, ...); empty uses
 	// the provider default.
 	Voice string
-	// Format is the audio format: "mp3", "wav", "opus", "aac", "flac" or
-	// "pcm". Empty uses the provider default; vendors that support one
-	// format ignore it.
-	Format string
+	// Format is the audio format (AudioFormat constants). Empty uses the
+	// provider default; vendors that support one format ignore it.
+	Format AudioFormat
 	// Instructions steer tone and style where supported ("cheerful, slow").
 	Instructions string
 	// Speed is the playback rate where supported; 0 leaves the default.

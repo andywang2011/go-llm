@@ -20,22 +20,22 @@ const (
 	VoiceTide   = "tide"   // male
 )
 
-func (p *Provider) speechBody(req llm.SpeechReq, format string) (map[string]any, string, error) {
+func (p *Provider) speechBody(req llm.SpeechReq, format llm.AudioFormat) (map[string]any, string, error) {
 	if strings.TrimSpace(req.Text) == "" {
 		return nil, "", llm.InvalidRequest("deepseek: SpeechReq.Text is required")
 	}
 	if n := billableChars(req.Text); n > 10000 {
 		return nil, "", llm.InvalidRequest("deepseek: speech text is %d billable characters; the limit is 10000 (a Han character counts 2)", n)
 	}
-	format = strings.ToLower(format)
+	format = llm.AudioFormat(strings.ToLower(string(format)))
 	switch format {
-	case "", "wav":
-		format = "wav"
-	case "pcm":
+	case "", llm.AudioWAV:
+		format = llm.AudioWAV
+	case llm.AudioPCM:
 	default:
 		return nil, "", llm.InvalidRequest("deepseek: speech format %q not supported (use wav or pcm)", format)
 	}
-	b := map[string]any{"text": req.Text, "format": format}
+	b := map[string]any{"text": req.Text, "format": string(format)}
 	if req.Voice != "" {
 		b["voice_id"] = req.Voice
 	}
@@ -43,7 +43,7 @@ func (p *Provider) speechBody(req llm.SpeechReq, format string) (map[string]any,
 		b[k] = v
 	}
 	mime := "audio/wav"
-	if format == "pcm" {
+	if format == llm.AudioPCM {
 		mime = "audio/pcm" // 24 kHz, 16-bit signed, mono
 	}
 	return b, mime, nil

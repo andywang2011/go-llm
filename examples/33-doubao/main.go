@@ -38,7 +38,7 @@ func main() {
 	ctx := context.Background()
 
 	// 1. Thinking off for quick answers, on for hard ones.
-	for _, effort := range []string{"none", "high"} {
+	for _, effort := range []llm.Effort{llm.EffortNone, llm.EffortHigh} {
 		resp, err := c.Chat(ctx, llm.ChatReq{
 			Model:     "doubao-seed-1-6-250615",
 			Messages:  []llm.Message{llm.User("Is 1001 prime? Answer in one sentence.")},

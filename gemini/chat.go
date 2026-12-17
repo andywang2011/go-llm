@@ -75,9 +75,9 @@ func (p *Provider) chatRequest(req llm.ChatReq) ([]*genai.Content, *genai.Genera
 	cfg.StopSequences = req.Stop
 	if rf := req.ResponseFormat; rf != nil {
 		switch rf.Type {
-		case "json_object":
+		case llm.FormatJSONObject:
 			cfg.ResponseMIMEType = "application/json"
-		case "json_schema":
+		case llm.FormatJSONSchema:
 			schema, err := llm.SchemaMap(rf.Schema)
 			if err != nil {
 				return nil, nil, llm.InvalidRequest("response schema: %v", err)
@@ -97,11 +97,11 @@ func (p *Provider) chatRequest(req llm.ChatReq) ([]*genai.Content, *genai.Genera
 	if tc := req.ToolChoice; tc.Mode != "" {
 		fc := &genai.FunctionCallingConfig{}
 		switch tc.Mode {
-		case "auto":
+		case llm.ToolModeAuto:
 			fc.Mode = genai.FunctionCallingConfigModeAuto
-		case "none":
+		case llm.ToolModeNone:
 			fc.Mode = genai.FunctionCallingConfigModeNone
-		case "required":
+		case llm.ToolModeRequired:
 			fc.Mode = genai.FunctionCallingConfigModeAny
 		case "tool":
 			fc.Mode = genai.FunctionCallingConfigModeAny
@@ -114,13 +114,13 @@ func (p *Provider) chatRequest(req llm.ChatReq) ([]*genai.Content, *genai.Genera
 	if r := req.Reasoning; r != nil {
 		tc := &genai.ThinkingConfig{IncludeThoughts: !r.Exclude}
 		switch {
-		case r.Effort == "none":
+		case r.Effort == llm.EffortNone:
 			tc.ThinkingBudget = genai.Ptr[int32](0)
 			tc.IncludeThoughts = false
 		case r.BudgetTokens > 0:
 			tc.ThinkingBudget = genai.Ptr(int32(min(r.BudgetTokens, 1<<30))) //nolint:gosec // bounded
 		case r.Effort != "":
-			tc.ThinkingLevel = genai.ThinkingLevel(strings.ToUpper(r.Effort))
+			tc.ThinkingLevel = genai.ThinkingLevel(strings.ToUpper(string(r.Effort)))
 		}
 		cfg.ThinkingConfig = tc
 	}

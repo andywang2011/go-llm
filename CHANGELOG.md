@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+- Enum-valued request fields are typed with named constants instead of bare
+  strings: `Effort` (`EffortNone` ... `EffortMax`), `ToolChoiceMode`
+  (`ToolModeAuto` ...), `ResponseFormatType` (`FormatJSONSchema` ...),
+  `ImageQuality`, `ImageFormat`, `ImageBackground`, `ImageModeration`,
+  `ImageStyle`, `InputFidelity`, `AudioFormat` and `EmbedTaskType`. String
+  literals still compile where a constant is expected; code that stored these
+  fields in a `string` variable needs a conversion.
+
 ## v0.1.0
 
 First release. Core module `github.com/andywang2011/go-llm` and provider

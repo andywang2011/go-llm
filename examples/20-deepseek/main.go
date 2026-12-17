@@ -30,7 +30,7 @@ func main() {
 	resp, err := c.Chat(ctx, llm.ChatReq{
 		Model:     "deepseek-v4-flash",
 		Messages:  []llm.Message{llm.User("Translate to French: good morning")},
-		Reasoning: &llm.Reasoning{Effort: "none"},
+		Reasoning: &llm.Reasoning{Effort: llm.EffortNone},
 	})
 	if err != nil {
 		log.Fatal(err)
@@ -43,7 +43,7 @@ func main() {
 	for ev, err := range c.ChatStream(ctx, llm.ChatReq{
 		Model:     "deepseek-v4-pro",
 		Messages:  []llm.Message{llm.User("Is 1001 a prime number? Answer yes or no with one reason.")},
-		Reasoning: &llm.Reasoning{Effort: "high"},
+		Reasoning: &llm.Reasoning{Effort: llm.EffortHigh},
 	}) {
 		if err != nil {
 			log.Fatal(err)
@@ -56,7 +56,7 @@ func main() {
 	// 3. Tool loop in thinking mode.
 	req := llm.ChatReq{
 		Model:     "deepseek-v4-flash",
-		Reasoning: &llm.Reasoning{Effort: "low"},
+		Reasoning: &llm.Reasoning{Effort: llm.EffortLow},
 		Messages:  []llm.Message{llm.User("What is 17.5% VAT on 240 EUR? Use the calculator.")},
 		Tools: []llm.Tool{{
 			Name:        "multiply",

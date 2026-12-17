@@ -7,6 +7,21 @@ import (
 	"net/http"
 )
 
+// EmbedTaskType tells the embedding model what the vectors are for.
+type EmbedTaskType string
+
+// Embedding task types.
+const (
+	TaskRetrievalQuery     EmbedTaskType = "RETRIEVAL_QUERY"
+	TaskRetrievalDocument  EmbedTaskType = "RETRIEVAL_DOCUMENT"
+	TaskSemanticSimilarity EmbedTaskType = "SEMANTIC_SIMILARITY"
+	TaskClassification     EmbedTaskType = "CLASSIFICATION"
+	TaskClustering         EmbedTaskType = "CLUSTERING"
+	TaskQuestionAnswering  EmbedTaskType = "QUESTION_ANSWERING"
+	TaskFactVerification   EmbedTaskType = "FACT_VERIFICATION"
+	TaskCodeRetrievalQuery EmbedTaskType = "CODE_RETRIEVAL_QUERY"
+)
+
 // EmbedReq asks for one embedding vector per input text.
 type EmbedReq struct {
 	// Model is the embedding model or alias. Required.
@@ -17,9 +32,9 @@ type EmbedReq struct {
 	Inputs []string
 	// Dimensions truncates vectors for models that support it; 0 is the default.
 	Dimensions int
-	// TaskType is a retrieval hint for vendors that take one
-	// ("RETRIEVAL_QUERY", "RETRIEVAL_DOCUMENT"; Gemini). Others ignore it.
-	TaskType string
+	// TaskType is a retrieval hint for vendors that take one (Gemini).
+	// Others ignore it.
+	TaskType EmbedTaskType
 	Extra    map[string]any
 	Header   http.Header
 }

@@ -45,9 +45,9 @@ func main() {
 		Model:      "gpt-image-1",
 		Prompt:     "A cute paper-craft fox sticker, white outline",
 		Size:       "1024x1024",
-		Quality:    "high",
-		Format:     "png",
-		Background: "transparent",
+		Quality:    llm.ImageQualityHigh,
+		Format:     llm.ImagePNG,
+		Background: llm.BackgroundTransparent,
 	})
 	must(err)
 	save("fox.png", sticker)
@@ -55,8 +55,8 @@ func main() {
 		Model:       "gpt-image-1",
 		Prompt:      "Minimalist travel poster of Kyoto in autumn",
 		Size:        "1024x1536",
-		Quality:     "medium",
-		Format:      "webp",
+		Quality:     llm.ImageQualityMedium,
+		Format:      llm.ImageWebP,
 		Compression: 80,
 		N:           2,
 	})
@@ -68,8 +68,8 @@ func main() {
 		Model:         "gpt-image-1",
 		Prompt:        "Give the fox a small red scarf; keep everything else the same",
 		Inputs:        []llm.ImageInput{{Data: sticker.Images[0].Data, MIMEType: "image/png", Filename: "fox.png"}},
-		InputFidelity: "high",
-		Background:    "transparent",
+		InputFidelity: llm.FidelityHigh,
+		Background:    llm.BackgroundTransparent,
 	})
 	must(err)
 	save("fox-scarf.png", hat)

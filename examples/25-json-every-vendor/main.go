@@ -55,7 +55,7 @@ func main() {
 		ev, resp, err := llm.ChatJSON[Event](context.Background(), c, llm.ChatReq{
 			Model:     model,
 			Messages:  []llm.Message{llm.System("Extract the event."), llm.User(text)},
-			Reasoning: &llm.Reasoning{Effort: "none"},
+			Reasoning: &llm.Reasoning{Effort: llm.EffortNone},
 		})
 		if err != nil {
 			log.Printf("%s: %v", model, err)

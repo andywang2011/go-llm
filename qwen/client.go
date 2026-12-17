@@ -32,7 +32,7 @@ var (
 func Dialect() openai.Dialect {
 	d := openai.Compatible()
 	d.Reasoning = func(r llm.Reasoning) map[string]any {
-		if r.Effort == "none" {
+		if r.Effort == llm.EffortNone {
 			return map[string]any{"enable_thinking": false}
 		}
 		m := map[string]any{"enable_thinking": true}

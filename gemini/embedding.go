@@ -19,7 +19,7 @@ func (p *Provider) embedOnce(ctx context.Context, req llm.EmbedReq) (*llm.EmbedR
 		contents[i] = &genai.Content{Parts: []*genai.Part{{Text: in}}}
 	}
 	cfg := &genai.EmbedContentConfig{
-		TaskType:    req.TaskType,
+		TaskType:    string(req.TaskType),
 		HTTPOptions: p.httpOptions(req.Model, req.Header, true, req.Extra),
 	}
 	if req.Dimensions > 0 {

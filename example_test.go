@@ -338,7 +338,7 @@ func ExampleSchemaSetEnum() {
 func ExampleClient_speech() {
 	c, _ := llm.New(llm.Config{Providers: []llm.Provider{llmtest.New("fake")}})
 	ctx := context.Background()
-	sp, err := c.Speech(ctx, llm.SpeechReq{Model: "gpt-4o-mini-tts", Text: "Your order has shipped", Voice: "coral", Format: "mp3"})
+	sp, err := c.Speech(ctx, llm.SpeechReq{Model: "gpt-4o-mini-tts", Text: "Your order has shipped", Voice: "coral", Format: llm.AudioMP3})
 	if err != nil {
 		panic(err)
 	}
@@ -359,8 +359,8 @@ func ExampleClient_editImage() {
 		Model:         "gpt-image-1",
 		Prompt:        "Add a red scarf; keep everything else",
 		Inputs:        []llm.ImageInput{{Data: photo, MIMEType: "image/png"}},
-		InputFidelity: "high",
-		Background:    "transparent",
+		InputFidelity: llm.FidelityHigh,
+		Background:    llm.BackgroundTransparent,
 	})
 	if err != nil {
 		panic(err)

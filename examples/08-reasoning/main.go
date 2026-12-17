@@ -38,7 +38,7 @@ func main() {
 		model     string
 		reasoning llm.Reasoning
 	}{
-		{"o4-mini", llm.Reasoning{Effort: "low"}},               // reasoning_effort
+		{"o4-mini", llm.Reasoning{Effort: llm.EffortLow}},       // reasoning_effort
 		{"gemini-2.5-flash", llm.Reasoning{BudgetTokens: 1024}}, // thinkingBudget + thought summaries
 		{"qwen-plus", llm.Reasoning{BudgetTokens: 1024}},        // enable_thinking + thinking_budget
 	}

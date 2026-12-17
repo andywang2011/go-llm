@@ -32,8 +32,8 @@ var (
 // Instructions are put in front of the text ("Say cheerfully: ..."), which
 // is how Gemini TTS takes style direction. Speed is not supported.
 func (p *Provider) Speech(ctx context.Context, req llm.SpeechReq) (*llm.SpeechResp, error) {
-	format := strings.ToLower(req.Format)
-	if format != "" && format != "wav" && format != "pcm" {
+	format := strings.ToLower(string(req.Format))
+	if format != "" && format != string(llm.AudioWAV) && format != string(llm.AudioPCM) {
 		return nil, llm.InvalidRequest("gemini speech returns wav or pcm, not %q", req.Format)
 	}
 	text := req.Text

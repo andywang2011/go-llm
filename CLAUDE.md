@@ -48,6 +48,7 @@ python3 scripts/check_no_han.py && python3 scripts/check_readme_headings.py
 
 ## Rules for changing this library
 
+- A request or response field with a closed set of values gets a named string type and exported constants next to its feature file; provider code compares against the constants, never bare literals.
 - File boundaries: `config.go` holds Config, defaults, validation and redaction; `client.go` holds the struct, constructor and transport helpers only; `*_iface.go` holds interfaces; each feature (`chat.go`, `stream.go`, `structured.go`, `embedding.go`, `image.go`, `audio.go`, `batch.go`, `file.go`) holds its request and response types and methods. No `types.go`. The same layout applies inside each provider module.
 - New vendor: a new nested module named after the vendor, or an `openai.Dialect` when the vendor is OpenAI-compatible. Add it to `scripts/each_module.sh`, dependabot and the README table.
 - A new shared type or capability goes in the core first; providers follow.

@@ -6,6 +6,49 @@ import (
 	"time"
 )
 
+// Image option enums. Vendors accept the values they support.
+type (
+	// ImageQuality is the quality level.
+	ImageQuality string
+	// ImageFormat is the output file format.
+	ImageFormat string
+	// ImageBackground is the background handling.
+	ImageBackground string
+	// ImageModeration is the moderation strictness.
+	ImageModeration string
+	// ImageStyle is the rendering style.
+	ImageStyle string
+	// InputFidelity is how closely an edit keeps the input.
+	InputFidelity string
+)
+
+// Image option values.
+const (
+	ImageQualityAuto     ImageQuality = "auto"
+	ImageQualityLow      ImageQuality = "low"
+	ImageQualityMedium   ImageQuality = "medium"
+	ImageQualityHigh     ImageQuality = "high"
+	ImageQualityStandard ImageQuality = "standard"
+	ImageQualityHD       ImageQuality = "hd"
+
+	ImagePNG  ImageFormat = "png"
+	ImageJPEG ImageFormat = "jpeg"
+	ImageWebP ImageFormat = "webp"
+
+	BackgroundAuto        ImageBackground = "auto"
+	BackgroundTransparent ImageBackground = "transparent"
+	BackgroundOpaque      ImageBackground = "opaque"
+
+	ModerationAuto ImageModeration = "auto"
+	ModerationLow  ImageModeration = "low"
+
+	StyleVivid   ImageStyle = "vivid"
+	StyleNatural ImageStyle = "natural"
+
+	FidelityHigh InputFidelity = "high"
+	FidelityLow  InputFidelity = "low"
+)
+
 // ImageReq generates images from Prompt, or edits Inputs when it is not empty.
 type ImageReq struct {
 	// Model is the image model or alias. Required.
@@ -21,23 +64,23 @@ type ImageReq struct {
 	Size string
 	// AspectRatio is "1:1", "16:9", ... for vendors that size by ratio.
 	AspectRatio string
-	// Quality is the vendor's quality level ("low", "medium", "high", "auto").
-	Quality string
-	// Format is the output format: "png", "jpeg" or "webp".
-	Format string
-	// Background is "transparent", "opaque" or "auto" where supported
+	// Quality is the vendor's quality level (ImageQuality constants).
+	Quality ImageQuality
+	// Format is the output format (ImageFormat constants).
+	Format ImageFormat
+	// Background is transparent, opaque or auto where supported
 	// (OpenAI gpt-image; transparent needs png or webp).
-	Background string
+	Background ImageBackground
 	// Compression is the jpeg/webp compression level 1-100 where supported;
 	// 0 leaves the default.
 	Compression int
-	// Moderation is the vendor's moderation level ("auto", "low") where supported.
-	Moderation string
-	// Style is "vivid" or "natural" for models that take a style (dall-e-3).
-	Style string
-	// InputFidelity is "high" or "low": how closely an edit keeps the input's
-	// details (faces, logos), where supported.
-	InputFidelity string
+	// Moderation is the vendor's moderation level where supported.
+	Moderation ImageModeration
+	// Style is vivid or natural for models that take a style (dall-e-3).
+	Style ImageStyle
+	// InputFidelity is how closely an edit keeps the input's details (faces,
+	// logos), where supported.
+	InputFidelity InputFidelity
 	// Inputs are reference or source images; non-empty means an edit.
 	Inputs []ImageInput
 	// Mask marks the region to edit (transparent pixels), where supported.

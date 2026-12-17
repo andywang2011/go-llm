@@ -40,7 +40,7 @@ func main() {
 
 	// Text to speech.
 	speeches := []llm.SpeechReq{
-		{Model: "tts", Text: text, Voice: "coral", Format: "mp3", Instructions: "Friendly and calm."},
+		{Model: "tts", Text: text, Voice: "coral", Format: llm.AudioMP3, Instructions: "Friendly and calm."},
 		{Model: "gemini-2.5-flash-preview-tts", Text: text, Voice: "Kore", Instructions: "Say warmly"}, // WAV
 		{Model: "qwen3-tts-flash", Text: text, Voice: "Cherry", Language: "English"},                   // URL, downloaded
 	}

@@ -86,7 +86,7 @@ func main() {
 			deepseek.Prefix("```go\n"),
 		},
 		Stop:      []string{"```"},
-		Reasoning: &llm.Reasoning{Effort: "none"},
+		Reasoning: &llm.Reasoning{Effort: llm.EffortNone},
 	})
 	if err != nil {
 		log.Fatal(err)
@@ -98,7 +98,7 @@ func main() {
 	resp, err = c.Chat(ctx, llm.ChatReq{
 		Model:      "deepseek-flash",
 		Messages:   []llm.Message{llm.User("Book a table for 4 at 19:30.")},
-		Reasoning:  &llm.Reasoning{Effort: "none"},
+		Reasoning:  &llm.Reasoning{Effort: llm.EffortNone},
 		ToolChoice: llm.ToolChoice{Mode: "required"},
 		Tools: []llm.Tool{{
 			Name: "book_table", Description: "Book a restaurant table", Strict: true,

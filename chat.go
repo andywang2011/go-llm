@@ -186,26 +186,47 @@ func (tc ToolCall) Decode(v any) error {
 
 // ToolChoice constrains tool use. The zero value lets the model decide.
 type ToolChoice struct {
-	// Mode is "", "auto", "none", "required" or "tool".
-	Mode string
+	// Mode is empty (the model decides) or one of the ToolMode constants.
+	Mode ToolChoiceMode
 	// Name is the tool to call when Mode is "tool".
 	Name string
 }
 
+// ToolChoiceMode is how the model may use tools.
+type ToolChoiceMode string
+
+// Tool choice modes.
+const (
+	ToolModeAuto     ToolChoiceMode = "auto"
+	ToolModeNone     ToolChoiceMode = "none"
+	ToolModeRequired ToolChoiceMode = "required"
+	ToolModeTool     ToolChoiceMode = "tool"
+)
+
 // Tool choice presets.
 var (
-	ToolChoiceAuto     = ToolChoice{Mode: "auto"}
-	ToolChoiceNone     = ToolChoice{Mode: "none"}
-	ToolChoiceRequired = ToolChoice{Mode: "required"}
+	ToolChoiceAuto     = ToolChoice{Mode: ToolModeAuto}
+	ToolChoiceNone     = ToolChoice{Mode: ToolModeNone}
+	ToolChoiceRequired = ToolChoice{Mode: ToolModeRequired}
 )
 
 // ToolChoiceTool forces a call to the named tool.
-func ToolChoiceTool(name string) ToolChoice { return ToolChoice{Mode: "tool", Name: name} }
+func ToolChoiceTool(name string) ToolChoice { return ToolChoice{Mode: ToolModeTool, Name: name} }
+
+// ResponseFormatType selects the kind of structured output.
+type ResponseFormatType string
+
+// Response format types.
+const (
+	FormatText       ResponseFormatType = "text"
+	FormatJSONObject ResponseFormatType = "json_object"
+	FormatJSONSchema ResponseFormatType = "json_schema"
+)
 
 // ResponseFormat asks for structured output.
 type ResponseFormat struct {
-	// Type is "text", "json_object" or "json_schema".
-	Type string
+	// Type is one of the Format constants.
+	Type ResponseFormatType
 	// Name names the schema (json_schema only).
 	Name string
 	// Schema is the JSON Schema (json_schema only); same forms as [Tool.Parameters].
@@ -215,19 +236,34 @@ type ResponseFormat struct {
 }
 
 // JSONObject asks for any valid JSON object.
-func JSONObject() *ResponseFormat { return &ResponseFormat{Type: "json_object"} }
+func JSONObject() *ResponseFormat { return &ResponseFormat{Type: FormatJSONObject} }
 
 // JSONSchema asks for JSON that matches schema.
 func JSONSchema(name string, schema any) *ResponseFormat {
-	return &ResponseFormat{Type: "json_schema", Name: name, Schema: schema, Strict: true}
+	return &ResponseFormat{Type: FormatJSONSchema, Name: name, Schema: schema, Strict: true}
 }
+
+// Effort is how hard a thinking model should think.
+type Effort string
+
+// Reasoning effort levels. A model accepts the levels it supports.
+const (
+	EffortNone    Effort = "none"
+	EffortMinimal Effort = "minimal"
+	EffortLow     Effort = "low"
+	EffortMedium  Effort = "medium"
+	EffortHigh    Effort = "high"
+	EffortXHigh   Effort = "xhigh"
+	EffortMax     Effort = "max"
+)
 
 // Reasoning configures "thinking" models. Providers map it to the vendor's
 // parameter (reasoning_effort, thinkingConfig, enable_thinking, ...).
 type Reasoning struct {
-	// Effort is "none", "minimal", "low", "medium", "high" or "xhigh"; empty
-	// leaves the model default. "none" disables thinking where possible.
-	Effort string
+	// Effort is one of the Effort constants (a vendor-specific tier such as
+	// "ultra" also works); empty leaves the model default. EffortNone
+	// disables thinking where possible.
+	Effort Effort
 	// BudgetTokens caps thinking tokens for vendors that take a budget; 0
 	// leaves the default.
 	BudgetTokens int

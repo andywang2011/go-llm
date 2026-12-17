@@ -27,15 +27,15 @@ func Dialect() openai.Dialect {
 }
 
 func reasoning(r llm.Reasoning) map[string]any {
-	if r.Effort == "none" {
+	if r.Effort == llm.EffortNone {
 		return map[string]any{"thinking": map[string]any{"type": "disabled"}}
 	}
 	m := map[string]any{"thinking": map[string]any{"type": "enabled"}}
 	switch r.Effort {
 	case "":
-	case "minimal", "low":
+	case llm.EffortMinimal, llm.EffortLow:
 		m["reasoning_effort"] = "low"
-	case "medium", "high", "xhigh": // DeepSeek maps medium and xhigh to high
+	case llm.EffortMedium, llm.EffortHigh, llm.EffortXHigh: // DeepSeek maps medium and xhigh to high
 		m["reasoning_effort"] = "high"
 	case "max":
 		m["reasoning_effort"] = "max"

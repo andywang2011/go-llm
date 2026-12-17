@@ -51,7 +51,7 @@ func main() {
 	}
 	cases := []llm.EmbedReq{
 		{Model: "text-embedding-3-small", Inputs: texts, Dimensions: 512},
-		{Model: "gemini-embedding-001", Inputs: texts, Dimensions: 768, TaskType: "RETRIEVAL_DOCUMENT"},
+		{Model: "gemini-embedding-001", Inputs: texts, Dimensions: 768, TaskType: llm.TaskRetrievalDocument},
 		{Model: "text-embedding-v4", Inputs: texts, Dimensions: 1024},
 		{Model: "embed", Inputs: texts[:2]},
 		{Model: "deepseek-v4-flash", Inputs: texts[:1]},

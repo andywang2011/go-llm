@@ -84,7 +84,7 @@ func main() {
 	// 5. Speech while the model is still writing: stream a chat answer into
 	// the WebSocket text-to-speech and save the raw 24 kHz 16-bit mono PCM.
 	words := func(yield func(string) bool) {
-		for ev, err := range c.ChatStream(ctx, llm.ChatReq{Model: "deepseek-flash", Reasoning: &llm.Reasoning{Effort: "none"},
+		for ev, err := range c.ChatStream(ctx, llm.ChatReq{Model: "deepseek-flash", Reasoning: &llm.Reasoning{Effort: llm.EffortNone},
 			Messages: []llm.Message{llm.User("Give me a two sentence good-morning message.")}}) {
 			if err != nil {
 				log.Print(err)

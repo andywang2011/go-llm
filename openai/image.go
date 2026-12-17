@@ -99,7 +99,7 @@ func (p *Provider) imageResp(req llm.ImageReq, r *sdk.ImagesResponse) (*llm.Imag
 			TotalTokens:  r.Usage.TotalTokens,
 		},
 	}
-	mime := "image/" + defaultName(string(r.OutputFormat), defaultName(req.Format, "png"))
+	mime := "image/" + defaultName(string(r.OutputFormat), defaultName(string(req.Format), string(llm.ImagePNG)))
 	if mime == "image/jpg" {
 		mime = "image/jpeg"
 	}

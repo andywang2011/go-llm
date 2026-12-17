@@ -69,7 +69,7 @@ func main() {
 	}
 
 	// 3. Spoken summary for people who missed the meeting.
-	sp, err := c.Speech(ctx, llm.SpeechReq{Model: "gpt-4o-mini-tts", Text: m.Summary, Voice: "sage", Format: "mp3"})
+	sp, err := c.Speech(ctx, llm.SpeechReq{Model: "gpt-4o-mini-tts", Text: m.Summary, Voice: "sage", Format: llm.AudioMP3})
 	must(err)
 	must(os.WriteFile("summary.mp3", sp.Audio, 0o600))
 	fmt.Println("wrote summary.mp3")

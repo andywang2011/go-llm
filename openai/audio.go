@@ -23,7 +23,7 @@ const (
 // Speech implements llm.SpeechProvider with /audio/speech. Format defaults
 // to mp3.
 func (p *Provider) Speech(ctx context.Context, req llm.SpeechReq) (*llm.SpeechResp, error) {
-	format := defaultName(req.Format, "mp3")
+	format := defaultName(string(req.Format), string(llm.AudioMP3))
 	params := sdk.AudioSpeechNewParams{
 		Input:          req.Text,
 		Model:          sdk.SpeechModel(req.Model),

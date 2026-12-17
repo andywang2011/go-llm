@@ -45,12 +45,12 @@ func Dialect(jsonObjectOnly bool) openai.Dialect {
 // no Ark equivalent and is ignored.
 func reasoning(r llm.Reasoning) map[string]any {
 	switch r.Effort {
-	case "none":
+	case llm.EffortNone:
 		return map[string]any{"thinking": map[string]any{"type": "disabled"}}
 	case "":
 		return map[string]any{"thinking": map[string]any{"type": "enabled"}}
 	}
-	return map[string]any{"thinking": map[string]any{"type": "enabled"}, "reasoning_effort": r.Effort}
+	return map[string]any{"thinking": map[string]any{"type": "enabled"}, "reasoning_effort": string(r.Effort)}
 }
 
 // New builds a provider from cfg.

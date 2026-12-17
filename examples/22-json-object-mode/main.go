@@ -54,7 +54,7 @@ func main() {
 			r, _, err := llm.ChatJSON[Review](ctx, c, llm.ChatReq{
 				Model:     model,
 				Messages:  []llm.Message{llm.System("Classify the customer review."), llm.User(text)},
-				Reasoning: &llm.Reasoning{Effort: "none"}, // structured output works best without thinking
+				Reasoning: &llm.Reasoning{Effort: llm.EffortNone}, // structured output works best without thinking
 			})
 			if err != nil {
 				log.Printf("%s: %v", model, err)
@@ -73,7 +73,7 @@ func main() {
 			llm.User(reviews[1]),
 		},
 		ResponseFormat: llm.JSONObject(),
-		Reasoning:      &llm.Reasoning{Effort: "none"},
+		Reasoning:      &llm.Reasoning{Effort: llm.EffortNone},
 	})
 	must(err)
 	var r Review
