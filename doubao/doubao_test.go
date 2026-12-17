@@ -396,3 +396,30 @@ func TestVideoTasks(t *testing.T) {
 		t.Fatalf("empty: %v", err)
 	}
 }
+
+func TestModelsAndEmbedErrorIsNotCancel(t *testing.T) {
+	f := newFake(t, func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == "/api/v3/models" {
+			writeJSON(w, map[string]any{"object": "list", "data": []any{map[string]any{
+				"id": "doubao-seed-2-1-lite-260915", "name": "doubao-seed-2-1-lite", "version": "260915", "domain": "VLM", "status": "Published",
+				"api_supported": map[string]any{"chat/completions": true, "responses": true, "files": false}, "context_window": 262144, "max_output_tokens": 65536,
+				"effort":     map[string]any{"default_level": "high", "supported_levels": []string{"low", "high", "none"}},
+				"modalities": map[string]any{"input_modalities": []string{"text", "image"}, "output_modalities": []string{"text"}}}}})
+			return
+		}
+		w.WriteHeader(404)
+		_, _ = w.Write([]byte(`{"error":{"code":"ModelNotOpen","message":"Your account has not activated the model"}}`))
+	})
+	p := newProvider(t, f, nil)
+	ms, err := p.Models(context.Background())
+	if err != nil || len(ms) != 1 || ms[0].Domain != "VLM" || ms[0].ContextWindow != 262144 || len(ms[0].APIs) != 2 ||
+		ms[0].APIs[0] != "chat/completions" || ms[0].DefaultEffort != "high" || ms[0].InputModalities[1] != "image" {
+		t.Fatalf("%v %+v", err, ms)
+	}
+	// several inputs fail together: the reported error is the real one, not the cancellation echo
+	_, err = p.Embed(context.Background(), llm.EmbedReq{Model: "doubao-embedding-vision-251215", Inputs: []string{"a", "b", "c", "d"}})
+	var le *llm.Error
+	if !errors.As(err, &le) || le.Code != "ModelNotOpen" {
+		t.Fatalf("got %v", err)
+	}
+}

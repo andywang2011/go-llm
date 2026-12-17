@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- `doubao`: checked against the live API: chat (effort levels, reasoning text,
+  tools, JSON Schema, streaming) and files work. New `Provider.Models` lists
+  models with endpoints, limits and effort levels. `Embed` reports the real
+  error instead of a cancellation when several inputs fail together.
+  Examples use current model names.
+
 - `gemini`: Imagen models (`imagen-*`) are supported for text to image
   through the predict endpoint (the SDK offers it only on the enterprise
   backend, so the provider calls it over HTTP). Gemini image models already

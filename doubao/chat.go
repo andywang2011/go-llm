@@ -13,7 +13,7 @@ import (
 // {"parallel_tool_calls": false}, {"logprobs": true} or
 // {"web_search_options": {}}; cache hits are reported in
 // llm.Usage.CachedInputTokens. The model is a model name such as
-// doubao-seed-1-6-250615 or an inference endpoint id (ep-...).
+// doubao-seed-2-1-lite-260915 or an inference endpoint id (ep-...).
 //
 // API reference: https://www.volcengine.com/docs/82379/1298454,
 // https://doubao.apifox.cn/265892759e0 (text),

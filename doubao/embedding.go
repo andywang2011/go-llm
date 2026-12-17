@@ -52,6 +52,8 @@ func (p *Provider) Embed(ctx context.Context, req llm.EmbedReq) (*llm.EmbedResp,
 		err   error
 	}
 	results := make([]result, len(req.Inputs))
+	var firstErr error // the real failure: later "context canceled" errors are its echo
+	var errOnce sync.Once
 	sem := make(chan struct{}, p.cfg.EmbedConcurrency)
 	ctx, cancel := context.WithCancel(ctx)
 	defer cancel()
@@ -65,16 +67,17 @@ func (p *Provider) Embed(ctx context.Context, req llm.EmbedReq) (*llm.EmbedResp,
 			vec, u, err := p.embedOne(ctx, req.Model, []EmbedPart{{Text: in}}, req.Dimensions, req.Extra, req.Header)
 			results[i] = result{vec, u, err}
 			if err != nil {
+				errOnce.Do(func() { firstErr = err })
 				cancel()
 			}
 		}()
 	}
 	wg.Wait()
 	resp := &llm.EmbedResp{Model: req.Model, Provider: p.Name(), Vectors: make([][]float32, len(results))}
+	if firstErr != nil {
+		return nil, firstErr
+	}
 	for i, r := range results {
-		if r.err != nil {
-			return nil, r.err
-		}
 		resp.Vectors[i] = r.vec
 		resp.Usage = resp.Usage.Add(r.usage)
 	}

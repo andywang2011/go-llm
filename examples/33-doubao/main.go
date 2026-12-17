@@ -40,7 +40,7 @@ func main() {
 	// 1. Thinking off for quick answers, on for hard ones.
 	for _, effort := range []llm.Effort{llm.EffortNone, llm.EffortHigh} {
 		resp, err := c.Chat(ctx, llm.ChatReq{
-			Model:     "doubao-seed-1-6-250615",
+			Model:     "doubao-seed-2-1-lite-260915",
 			Messages:  []llm.Message{llm.User("Is 1001 prime? Answer in one sentence.")},
 			Reasoning: &llm.Reasoning{Effort: effort},
 		})
@@ -52,13 +52,13 @@ func main() {
 
 	// 2. Seedream: text to image, then image to image with the first result.
 	// Ark watermarks by default; switch it off through Extra.
-	first, err := c.GenerateImage(ctx, llm.ImageReq{Model: "doubao-seedream-4-0-250828",
+	first, err := c.GenerateImage(ctx, llm.ImageReq{Model: "doubao-seedream-5-0-flash-260915",
 		Prompt: "A paper boat on a quiet pond at dawn", Size: "2K", Extra: map[string]any{"watermark": false}})
 	if err != nil {
 		log.Fatal(err)
 	}
 	fmt.Println("image:", first.Images[0].URL)
-	edited, err := c.EditImage(ctx, llm.ImageReq{Model: "doubao-seedream-4-0-250828",
+	edited, err := c.EditImage(ctx, llm.ImageReq{Model: "doubao-seedream-5-0-flash-260915",
 		Prompt: "Same scene at sunset, warm light", Inputs: []llm.ImageInput{{URL: first.Images[0].URL}},
 		Extra: map[string]any{"watermark": false}})
 	if err != nil {
@@ -78,16 +78,16 @@ func main() {
 	fmt.Printf("text-image similarity: %.2f\n", llm.CosineSimilarity(text.Vectors[0], image))
 
 	// 4. Files: upload, wait until active, ask about the PDF.
-	file, err := c.UploadFile(ctx, llm.FileUploadReq{Model: "doubao-seed-1-6-250615", Reader: bytes.NewReader(pdf),
+	file, err := c.UploadFile(ctx, llm.FileUploadReq{Model: "doubao-seed-2-1-lite-260915", Reader: bytes.NewReader(pdf),
 		Filename: os.Args[1], MIMEType: "application/pdf"})
 	if err != nil {
 		log.Fatal(err)
 	}
-	defer c.DeleteFile(ctx, llm.FileRef{Model: "doubao-seed-1-6-250615", ID: file.ID})
-	if _, err := p.WaitFile(ctx, llm.FileRef{Model: "doubao-seed-1-6-250615", ID: file.ID}, 2*time.Second); err != nil {
+	defer c.DeleteFile(ctx, llm.FileRef{Model: "doubao-seed-2-1-lite-260915", ID: file.ID})
+	if _, err := p.WaitFile(ctx, llm.FileRef{Model: "doubao-seed-2-1-lite-260915", ID: file.ID}, 2*time.Second); err != nil {
 		log.Fatal(err)
 	}
-	resp, err := c.Chat(ctx, llm.ChatReq{Model: "doubao-seed-1-6-250615", Messages: []llm.Message{
+	resp, err := c.Chat(ctx, llm.ChatReq{Model: "doubao-seed-2-1-lite-260915", Messages: []llm.Message{
 		llm.UserParts(llm.FileRefPart(file), llm.Text("Summarize this document in three bullets."))}})
 	if err != nil {
 		log.Fatal(err)

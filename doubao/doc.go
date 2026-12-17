@@ -6,11 +6,15 @@
 //	c, err := llm.New(llm.Config{Providers: []llm.Provider{p},
 //		Routes: []llm.Route{{Pattern: "doubao-*", Provider: "doubao"}}})
 //
-// The model of a call is a model name (doubao-seed-1-6-250615, with its date
+// The model of a call is a model name (doubao-seed-2-1-lite-260915, with its date
 // suffix) or an inference endpoint id (ep-...); route endpoint ids with an
 // alias or a "ep-*" pattern.
 //
 // # Capabilities
+//
+// [Provider.Models] lists the platform's models with their endpoints, token
+// limits and effort levels. A model must be activated in the Ark console: an
+// inactive one fails with the "ModelNotOpen" error code.
 //
 // Chat and streaming, embeddings (text and multimodal), image generation,
 // video generation (provider methods, not part of llm.Client) and files. Ark's batch
