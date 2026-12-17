@@ -1,6 +1,7 @@
 package deepseek_test
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"errors"
@@ -28,6 +29,7 @@ func newFake(t *testing.T, h http.HandlerFunc) *fake {
 	f := &fake{}
 	f.Server = httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		raw, _ := io.ReadAll(r.Body)
+		r.Body = io.NopCloser(bytes.NewReader(raw)) // handlers may read it again
 		var body map[string]any
 		_ = json.Unmarshal(raw, &body)
 		f.mu.Lock()
@@ -143,9 +145,14 @@ func TestThinkingOffAndStream(t *testing.T) {
 func TestUnsupportedCapabilities(t *testing.T) {
 	f := newFake(t, func(w http.ResponseWriter, _ *http.Request) { http.NotFound(w, nil) })
 	c := newClient(t, f)
-	for _, cp := range []llm.Capability{llm.CapEmbed, llm.CapImage, llm.CapBatch, llm.CapFile} {
+	for _, cp := range []llm.Capability{llm.CapEmbed, llm.CapImage, llm.CapBatch} {
 		if c.Supports("deepseek-v4-flash", cp) {
 			t.Fatalf("%s must be unsupported", cp)
+		}
+	}
+	for _, cp := range []llm.Capability{llm.CapChat, llm.CapFile, llm.CapSpeech, llm.CapTranscribe} {
+		if !c.Supports("deepseek-v4-flash", cp) {
+			t.Fatalf("%s must be supported", cp)
 		}
 	}
 	_, err := c.Embed(context.Background(), llm.EmbedReq{Model: "deepseek-v4-flash", Inputs: []string{"x"}})

@@ -33,6 +33,10 @@ modules `openai`, `gemini`, `qwen` and `deepseek` share the version number.
   and link reading tools), `Details` for the DeepSeek-only reply fields,
   chat prefix completion (`Prefix`), strict tools on the beta endpoint, FIM
   completion (`Complete`, `CompleteStream`), `Models` and `Balance`.
+  Files (`UploadFile`, `UploadFileExpiring`, `GetFile`, `DeleteFile`,
+  `ListFiles`; documents are uploaded for text recognition), `Speech`,
+  `SpeechStream` and `Transcribe` through the tools endpoints, `Search`,
+  `Fetch` and `OCR`, and raw `Messages` / `Responses` calls with SSE streams.
 - `llm.Message.Extra`: per-message vendor fields for OpenAI-compatible
   providers (assistant messages).
 - Embeddings split large requests to each vendor's per-call limit
@@ -57,8 +61,10 @@ modules `openai`, `gemini`, `qwen` and `deepseek` share the version number.
   host: gateways must use HTTPS.
 - Gemini batches are inline only (about 20 MB per job) and `FileContent` is
   not supported; Imagen models are not available on the Gemini Developer API.
-- DeepSeek has no embedding, image or batch API. Its Responses, Messages,
-  Files, OCR, speech and web fetch endpoints are not wrapped, and streamed
-  chunks do not carry logprobs, title or annotations.
+- DeepSeek has no embedding, image or batch API and cannot return file
+  bodies. Messages and Responses are raw JSON calls, not mapped onto
+  `ChatReq`; the Responses base path and the tools' wire details follow the
+  documentation and are not verified against a live key. Streamed chat chunks
+  do not carry logprobs, title or annotations.
 - Qwen image endpoints follow the DashScope documentation; field names for
   image editing functions vary by model and go through `Extra`.

@@ -1,13 +1,10 @@
 package deepseek
 
 import (
-	"bufio"
-	"bytes"
 	"context"
 	"encoding/json"
 	"iter"
 	"net/http"
-	"strings"
 
 	llm "github.com/andywang2011/go-llm"
 )
@@ -170,21 +167,13 @@ func (p *Provider) CompleteStream(ctx context.Context, req FIMReq) iter.Seq2[*FI
 			yield(nil, err)
 			return
 		}
-		defer resp.Body.Close()
-		sc := bufio.NewScanner(resp.Body)
-		sc.Buffer(make([]byte, 0, 64<<10), 4<<20)
-		for sc.Scan() {
-			line := bytes.TrimSpace(sc.Bytes())
-			data, ok := bytes.CutPrefix(line, []byte("data:"))
-			if !ok {
-				continue
-			}
-			data = bytes.TrimSpace(data)
-			if string(data) == "[DONE]" {
+		for ev, err := range readSSE(resp.Body) {
+			if err != nil {
+				yield(nil, err)
 				return
 			}
 			var w fimWire
-			if err := json.Unmarshal(data, &w); err != nil {
+			if err := json.Unmarshal(ev.Data, &w); err != nil {
 				yield(nil, err)
 				return
 			}
@@ -195,9 +184,6 @@ func (p *Provider) CompleteStream(ctx context.Context, req FIMReq) iter.Seq2[*FI
 			if !yield(ch, nil) {
 				return
 			}
-		}
-		if err := sc.Err(); err != nil && !strings.Contains(err.Error(), "context canceled") {
-			yield(nil, err)
 		}
 	}
 }

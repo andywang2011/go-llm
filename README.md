@@ -14,7 +14,7 @@ so you only download the SDKs you use.
 | `github.com/andywang2011/go-llm/openai` | OpenAI and any OpenAI-compatible API (vLLM, gateways) | chat, embed, image (generate, edit, mask), speech, transcribe, batch, file |
 | `github.com/andywang2011/go-llm/gemini` | Google Gemini Developer API | chat, embed, image, speech, transcribe, batch, file |
 | `github.com/andywang2011/go-llm/qwen` | Alibaba Cloud Model Studio (DashScope) | chat, embed, image (async), speech, transcribe, batch, file |
-| `github.com/andywang2011/go-llm/deepseek` | DeepSeek | chat, FIM completion, models, balance (no embedding API exists) |
+| `github.com/andywang2011/go-llm/deepseek` | DeepSeek | chat, files, speech, transcription, FIM, search, fetch, OCR, models, balance (no embedding API exists) |
 
 ## Install
 
@@ -67,7 +67,7 @@ batch PDF parsing, large split batches, image generation and editing,
 asynchronous image tasks, errors and retries, observer and billing, native
 SDK escape hatches, custom providers, unit tests with `llmtest.Fake`,
 long documents with qwen-long, DeepSeek thinking and tools, every DeepSeek
-option (logprobs, web search, prefix, FIM, balance), embeddings
+option (logprobs, web search, prefix, FIM, balance), DeepSeek files and tools, embeddings
 from every vendor, JSON output (JSON mode, PDF to JSON live and in batches,
 one struct on every vendor, nested extraction), speech and transcription,
 and meeting recordings to structured minutes. Short compiled examples are in

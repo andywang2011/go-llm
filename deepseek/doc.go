@@ -8,8 +8,8 @@
 //
 // # Capabilities
 //
-// Chat and streaming through llm.Client. The DeepSeek API has no embeddings,
-// image or batch endpoints, so the provider does not implement those interfaces and
+// Chat, streaming, files, speech and transcription through llm.Client. The
+// DeepSeek API has no embeddings, image or batch endpoints, so the provider does not implement those interfaces and
 // llm.Client returns llm.ErrUnsupported for them. Route embeddings to another
 // vendor (OpenAI, Gemini or Qwen) by model name.
 //
@@ -41,13 +41,39 @@
 // methods of the provider, not of llm.Client: Complete, CompleteStream,
 // Models and Balance. They are not retried.
 //
+// # Files
+//
+// llm.Client.UploadFile, GetFile and DeleteFile work, and a file part made
+// with llm.FileRefPart goes into chat as file_id. A PDF, Word or PowerPoint
+// file uploaded with the default purpose is sent as text_recognition (DeepSeek
+// rejects user_data for documents); pass PurposeRichLayout to keep the images
+// inside it. UploadFileExpiring sets a lifetime, ListFiles pages the account's
+// files. DeepSeek cannot return file bodies, so FileContent is unsupported.
+//
+// # Audio
+//
+// llm.Client.Speech and Transcribe use the text-to-speech and speech
+// recognition tools. Voices are VoiceStella and VoiceTide, formats wav and
+// pcm (24 kHz, 16-bit, mono); SpeechStream returns the audio while it is
+// synthesized. Transcribe takes 16-bit PCM WAV or Ogg Opus bytes and returns
+// text and duration, without timestamps. The Model field only routes the call.
+//
+// # Tools and raw endpoints
+//
+// Search, Fetch and OCR wrap the search, web fetch and OCR tools. Messages,
+// MessagesStream, Responses and ResponsesStream call the Anthropic-style
+// and OpenAI Responses endpoints with a body you build (map, struct or
+// json.RawMessage) and return raw JSON or SSE events, because their content
+// blocks and items do not map onto llm.ChatReq. None of the provider methods
+// outside the llm interfaces are retried.
+//
 // # Not covered
 //
-// The Responses and Messages (Anthropic style) endpoints, the Files, OCR,
-// speech and web fetch tool endpoints, the latest_reminder role and echoing
-// server_tool_calls back on a later turn are not modelled. Streamed chunks
-// carry text, reasoning, tool calls and usage only: logprobs, title and
-// annotations need a non-streaming call. Use Compat().SDK() or Extra for the rest.
+// The websocket variant of text-to-speech, the Anthropic-style Files API
+// (the same files are available through UploadFile), the latest_reminder
+// role, and echoing server_tool_calls back on a later chat turn. Streamed
+// chat chunks carry text, reasoning, tool calls and usage only: logprobs,
+// title and annotations need a non-streaming call.
 //
 // # Structured output
 //
