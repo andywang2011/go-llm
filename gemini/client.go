@@ -16,6 +16,7 @@ import (
 type Provider struct {
 	cfg    Config
 	client *genai.Client
+	hc     *http.Client // for the endpoints the SDK does not cover (Imagen)
 }
 
 var (
@@ -51,7 +52,7 @@ func New(cfg Config) (*Provider, error) {
 	if err != nil {
 		return nil, fmt.Errorf("gemini: %w", err)
 	}
-	return &Provider{cfg: cfg, client: c}, nil
+	return &Provider{cfg: cfg, client: c, hc: hc}, nil
 }
 
 // Name implements llm.Provider.

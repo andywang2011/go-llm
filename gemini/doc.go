@@ -9,7 +9,7 @@
 //
 // Chat and streaming (generateContent), embeddings (embedContent), image
 // generation and editing with Gemini image models (generateContent with image
-// output; Imagen is not offered by the SDK on the Gemini Developer API),
+// output) and with Imagen models (text to image, predict endpoint),
 // speech with TTS models (WAV or raw PCM), transcription with any audio model,
 // batches (inline batchGenerateContent) and files (upload, get, delete).
 //

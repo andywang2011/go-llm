@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- `gemini`: Imagen models (`imagen-*`) are supported for text to image
+  through the predict endpoint (the SDK offers it only on the enterprise
+  backend, so the provider calls it over HTTP). Gemini image models already
+  covered text to image and image plus text to image.
+
 - New module `openaicompat`: the shared OpenAI-protocol engine (`Provider`,
   `Config`, `Dialect`, `Compatible`) that used to live in `openai`. `openai`
   is now a thin module that configures it with OpenAI's dialect

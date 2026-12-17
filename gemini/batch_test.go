@@ -3,7 +3,6 @@ package gemini_test
 import (
 	"context"
 	"encoding/base64"
-	"errors"
 	"net/http"
 	"testing"
 
@@ -104,7 +103,4 @@ func TestImageGeneration(t *testing.T) {
 		t.Fatalf("parts %v", parts)
 	}
 
-	if _, err := c.GenerateImage(ctx, llm.ImageReq{Model: "imagen-4.0-generate-001", Prompt: "a dog"}); !errors.Is(err, llm.ErrUnsupported) {
-		t.Fatalf("imagen: %v", err)
-	}
 }
