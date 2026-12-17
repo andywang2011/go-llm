@@ -81,7 +81,30 @@ func main() {
 	}
 	fmt.Printf("speech: %d bytes of %s; transcript: %q (%.1fs)\n", len(sp.Audio), sp.MIMEType, tr.Text, tr.Duration)
 
-	// 5. The Anthropic-style Messages API as a raw call.
+	// 5. Speech while the model is still writing: stream a chat answer into
+	// the WebSocket text-to-speech and save the raw 24 kHz 16-bit mono PCM.
+	words := func(yield func(string) bool) {
+		for ev, err := range c.ChatStream(ctx, llm.ChatReq{Model: "deepseek-flash", Reasoning: &llm.Reasoning{Effort: "none"},
+			Messages: []llm.Message{llm.User("Give me a two sentence good-morning message.")}}) {
+			if err != nil {
+				log.Print(err)
+				return
+			}
+			if ev.TextDelta != "" && !yield(ev.TextDelta) {
+				return
+			}
+		}
+	}
+	var pcm bytes.Buffer
+	for frame, err := range p.SpeechChunks(ctx, deepseek.SpeechSocketOpts{}, words) {
+		if err != nil {
+			log.Fatal(err)
+		}
+		pcm.Write(frame)
+	}
+	fmt.Println("streamed speech:", pcm.Len(), "bytes of PCM")
+
+	// 6. The Anthropic-style Messages API as a raw call.
 	raw, err := p.Messages(ctx, map[string]any{
 		"model": "deepseek-flash", "max_tokens": 200,
 		"messages": []any{map[string]any{"role": "user", "content": "Say hello in French."}},

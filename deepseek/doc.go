@@ -56,7 +56,10 @@
 // recognition tools. Voices are VoiceStella and VoiceTide, formats wav and
 // pcm (24 kHz, 16-bit, mono); SpeechStream returns the audio while it is
 // synthesized. Transcribe takes 16-bit PCM WAV or Ogg Opus bytes and returns
-// text and duration, without timestamps. Limits are checked before sending:
+// text and duration, without timestamps. SpeechSocket opens the streaming
+// WebSocket mode (Send, Finish, Audio, Close) and SpeechChunks wires a stream
+// of text, such as a chat answer, to a stream of audio frames; frames are raw
+// 24 kHz 16-bit mono PCM or Opus packets. Limits are checked before sending:
 // speech text up to 10000 billable characters (a CJK character counts 2),
 // audio up to 8 MiB (and 120 seconds). The Model field only routes the call.
 //
@@ -79,8 +82,7 @@
 //
 // # Not covered
 //
-// The websocket variant of text-to-speech (it needs a WebSocket library), the
-// Anthropic-style Files API (the same files are available through
+// The Anthropic-style Files API (the same files are available through
 // UploadFile), and echoing server_tool_calls back on a later chat turn. Web
 // search and link reading cannot be combined with SafetyHigh or Title; the
 // provider rejects that before sending. Streamed
