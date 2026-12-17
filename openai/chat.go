@@ -233,6 +233,11 @@ func toContentPart(part llm.Part) (sdk.ChatCompletionContentPartUnionParam, bool
 	case llm.PartText:
 		return sdk.TextContentPart(part.Text), true, nil
 	case llm.PartImage:
+		if part.FileID != "" && len(part.Data) == 0 && part.URL == "" {
+			// Vendors with a files API (Doubao) accept {"image_url": {"file_id": ...}}.
+			return param.Override[sdk.ChatCompletionContentPartUnionParam](map[string]any{
+				"type": "image_url", "image_url": map[string]any{"file_id": part.FileID}}), true, nil
+		}
 		url := part.URL
 		if len(part.Data) > 0 {
 			url = dataURL(part.MIMEType, "image/png", part.Data)

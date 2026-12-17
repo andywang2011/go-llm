@@ -8,7 +8,7 @@
 #   scripts/each_module.sh go test -race -count=1 ./...
 set -euo pipefail
 root="$(cd "$(dirname "$0")/.." && pwd)"
-modules=(. openai gemini qwen deepseek claude examples)
+modules=(. openai gemini qwen deepseek claude doubao examples)
 pathof() { if [ "$1" = . ]; then echo "$root"; else echo "$root/$1"; fi; }
 dir="$(mktemp -d)"
 trap 'rm -rf "$dir"' EXIT

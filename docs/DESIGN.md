@@ -17,7 +17,7 @@ application
     |
 llm.Provider + capability interfaces (ChatProvider, EmbedProvider, ...)
     |
-provider modules: openai | gemini | qwen | claude | deepseek | your own
+provider modules: openai | gemini | qwen | claude | doubao | deepseek | your own
     |
 official SDKs (openai-go, genai, anthropic-sdk-go) or plain HTTP (DashScope native)
 ```
@@ -156,6 +156,6 @@ gateway.
 
 ## Roadmap
 
-- Done in P2: Claude, rerank, token counting, DeepSeek streaming speech.
-- P2 remaining: Doubao (Volcengine Ark).
+- Done in P2: Claude, Doubao, rerank, token counting, DeepSeek streaming speech.
+- Open: Doubao batch inference and voice, rerank for more vendors.
 - P3: video generation, realtime sessions, the OpenAI Responses API.

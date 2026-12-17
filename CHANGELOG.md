@@ -5,7 +5,7 @@
 ## v0.1.0
 
 First release. Core module `github.com/andywang2011/go-llm` and provider
-modules `openai`, `gemini`, `qwen`, `claude` and `deepseek` share the version number.
+modules `openai`, `gemini`, `qwen`, `claude`, `doubao` and `deepseek` share the version number.
 
 ### Added
 
@@ -31,6 +31,10 @@ modules `openai`, `gemini`, `qwen`, `claude` and `deepseek` share the version nu
   rerank API (qwen3-rerank, gte-rerank-v2).
 - `Client.CountTokens` (`llm.CountTokensProvider`): claude and gemini. The Developer API
   takes no system prompt or tools there, so they are counted as plain text.
+- `doubao`: Doubao on Volcengine Ark: chat with the thinking switch and
+  reasoning_effort, multimodal embeddings (`Embed`, `EmbedParts`), Seedream
+  images and the Files API (`WaitFile`). Batch inference and voice are not
+  covered.
 - `claude`: Claude on anthropic-sdk-go: chat, streaming, extended and adaptive
   thinking with signature round-trip, native JSON Schema output, PDF and image
   parts, token counting, Message Batches and the Files API.
