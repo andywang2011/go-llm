@@ -2,6 +2,7 @@ package qwen_test
 
 import (
 	"context"
+	"encoding/base64"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -16,6 +17,7 @@ import (
 
 	llm "github.com/andywang2011/go-llm"
 	"github.com/andywang2011/go-llm/qwen"
+	"github.com/coder/websocket"
 )
 
 type recorded struct {
@@ -739,5 +741,103 @@ func TestSpeechStreamMiniMaxAndTagging(t *testing.T) {
 	}
 	if _, err := p.TagAudio(ctx, qwen.AudioTagReq{}); !errors.Is(err, llm.ErrInvalidRequest) {
 		t.Fatalf("empty: %v", err)
+	}
+}
+
+func TestRealtimeSession(t *testing.T) {
+	var auth, query string
+	var got []map[string]any
+	var mu sync.Mutex
+	srv := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		auth, query = r.Header.Get("Authorization"), r.URL.RawQuery
+		if r.URL.Path != "/api-ws/v1/realtime" {
+			http.NotFound(w, r)
+			return
+		}
+		c, err := websocket.Accept(w, r, nil)
+		if err != nil {
+			return
+		}
+		defer c.CloseNow()
+		ctx := r.Context()
+		write := func(v any) {
+			b, _ := json.Marshal(v)
+			_ = c.Write(ctx, websocket.MessageText, b)
+		}
+		write(map[string]any{"type": "session.created", "session": map[string]any{"id": "s1"}})
+		for {
+			_, data, err := c.Read(ctx)
+			if err != nil {
+				return
+			}
+			var m map[string]any
+			_ = json.Unmarshal(data, &m)
+			mu.Lock()
+			got = append(got, m)
+			mu.Unlock()
+			switch m["type"] {
+			case "input_text_buffer.append":
+				write(map[string]any{"type": "response.audio.delta", "delta": base64.StdEncoding.EncodeToString([]byte("pcm1"))})
+				write(map[string]any{"type": "response.function_call_arguments.done", "call_id": "c1", "name": "f", "arguments": "{}"})
+				write(map[string]any{"type": "response.done", "response": map[string]any{"status": "completed", "usage": map[string]any{"total_tokens": 9, "input_tokens": 4, "output_tokens": 5}}})
+				write(map[string]any{"type": "error", "error": map[string]any{"type": "invalid_request_error", "code": "bad", "message": "nope"}})
+			case "session.finish":
+				write(map[string]any{"type": "session.finished"})
+			}
+		}
+	}))
+	defer srv.Close()
+	p, err := qwen.New(qwen.Config{APIKey: "rt-key", BaseURL: srv.URL + "/compatible-mode/v1", NativeBaseURL: srv.URL + "/api/v1", HTTPClient: srv.Client()})
+	if err != nil {
+		t.Fatal(err)
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+	s, err := p.Realtime(ctx, qwen.RealtimeOpts{Model: "qwen3-tts-flash-realtime"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer s.Close()
+	if err := s.Update(ctx, map[string]any{"voice": "Cherry"}); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.AppendText(ctx, "hi"); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.Finish(ctx); err != nil {
+		t.Fatal(err)
+	}
+	var types []qwen.RealtimeEventType
+	var audio string
+	var usage *llm.Usage
+	var tool *llm.ToolCall
+	var evErr *llm.Error
+	for ev, err := range s.Events(ctx) {
+		if err != nil {
+			t.Fatal(err)
+		}
+		types = append(types, ev.Type)
+		audio += string(ev.Audio)
+		if ev.Usage != nil {
+			usage = ev.Usage
+		}
+		if ev.ToolCall != nil {
+			tool = ev.ToolCall
+		}
+		if ev.Err != nil {
+			evErr = ev.Err
+		}
+	}
+	if auth != "Bearer rt-key" || query != "model=qwen3-tts-flash-realtime" || audio != "pcm1" || usage == nil || usage.TotalTokens != 9 ||
+		tool == nil || tool.ID != "c1" || evErr == nil || evErr.Code != "bad" || types[0] != qwen.EventSessionCreated || types[len(types)-1] != qwen.EventSessionFinished {
+		t.Fatalf("auth=%q query=%q audio=%q usage=%+v tool=%+v err=%+v types=%v", auth, query, audio, usage, tool, evErr, types)
+	}
+	mu.Lock()
+	defer mu.Unlock()
+	if len(got) != 3 || got[0]["type"] != "session.update" || got[0]["session"].(map[string]any)["voice"] != "Cherry" || got[1]["text"] != "hi" || got[0]["event_id"] == "" {
+		t.Fatalf("client events %v", got)
+	}
+	if _, err := p.Realtime(ctx, qwen.RealtimeOpts{}); !errors.Is(err, llm.ErrInvalidRequest) {
+		t.Fatalf("no model: %v", err)
 	}
 }

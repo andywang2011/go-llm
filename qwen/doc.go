@@ -74,6 +74,17 @@
 // speech chunks, MiniMax speech models work through Speech, and
 // [Provider.TagAudio] tags sounds and speech in a recording.
 //
+// # Realtime
+//
+// [Provider.Realtime] opens the realtime WebSocket shared by the omni models
+// (voice and video conversation), qwen-audio-3.x-realtime (voice
+// conversation), qwen3-tts-flash-realtime (text to speech) and
+// qwen3-asr-flash-realtime (speech recognition). Configure the session with
+// Update, send audio, images or text, and read Events: audio deltas arrive
+// decoded, transcripts as deltas, tool calls whole, errors with Err set. The
+// WebRTC and AOQ transports and the other realtime families (qwen-audio-tts
+// and cosyvoice WebSocket, Fun-ASR, live translation) are not wrapped.
+//
 // # Other services
 //
 // [Provider.Responses] and [Provider.GetResponse] call the Responses API,
@@ -84,8 +95,7 @@
 // every other asynchronous service (image editing, outpainting, virtual
 // try-on, image translation, qwen-mt-uni, file transcription): pass the path
 // constants such as [PathImageEdit] and read the results from Task.Raw.
-// Not wrapped: the Anthropic-compatible endpoint, the realtime WebSocket and
-// WebRTC APIs, the decision model, and the Agent infrastructure APIs (managed
+// Not wrapped: the Anthropic-compatible endpoint, the decision model, and the Agent infrastructure APIs (managed
 // agents, knowledge base, memory, sandbox, MCP, skills).
 //
 // # Hosts

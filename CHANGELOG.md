@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- `qwen`: realtime WebSocket sessions (`Realtime`, `RealtimeSession`, `RealtimeEvent`) for the omni, qwen-audio realtime, TTS realtime and ASR realtime models. `github.com/coder/websocket` becomes a direct dependency of the qwen module (it was already in its graph and is used by `deepseek`).
+
 - `qwen`: native DashScope chat (`ChatNative`, `ChatNativeStream`, `NativeOptions`), streaming speech (`SpeechStream`), MiniMax speech models through `Speech`, audio tagging (`TagAudio`), a dedicated `file.go` with the file endpoints, and `ChatOptions` for forced search, search extension, tool usage, sources and citations, code interpreter, tool streaming, thinking display and penalties. `llm.Reasoning.Effort` is sent as `reasoning_effort` when no token budget is set. The retired gte-rerank-v2 is no longer mentioned.
 
 - `qwen`: batches from an uploaded file (`CreateBatchFromFile`, embedding batches, name, description and callback), `GetBatchInfo` and `ListBatches` with the output and error file ids, `ListFiles`, audio generation (`GenerateAudio`) and music (`GenerateMusic`).
