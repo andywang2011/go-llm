@@ -4,7 +4,7 @@ go 1.27.5
 
 require (
 	github.com/andywang2011/go-llm v0.1.0
-	github.com/andywang2011/go-llm/openai v0.1.0
+	github.com/andywang2011/go-llm/openaicompat v0.1.0
 	github.com/coder/websocket v1.8.15
 )
 

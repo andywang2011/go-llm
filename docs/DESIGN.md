@@ -18,6 +18,7 @@ application
 llm.Provider + capability interfaces (ChatProvider, EmbedProvider, ...)
     |
 provider modules: openai | gemini | qwen | claude | doubao | deepseek | your own
+    |  (openai, qwen, doubao, deepseek share the openaicompat engine)
     |
 official SDKs (openai-go, genai, anthropic-sdk-go) or plain HTTP (DashScope native)
 ```
@@ -148,8 +149,10 @@ gateway.
 
 ## Adding a vendor
 
-- OpenAI-compatible: `openai.New` with a `Dialect` (field names for max
-  tokens and reasoning). No new module.
+- OpenAI-compatible: `openaicompat.New` with a `Dialect` (field names for max
+  tokens and reasoning). No new module. A vendor with its own extra
+  endpoints (deepseek, qwen, doubao) wraps `openaicompat.Provider` in a module
+  of its own; `openai` is the same engine with OpenAI's dialect.
 - Otherwise: a new module `go-llm/<vendor>` with `config.go`, `client.go`
   and one file per capability, tested with `httptest.NewTLSServer` against
   the vendor's wire format.

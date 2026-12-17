@@ -1,5 +1,5 @@
 // Package deepseek is the go-llm provider for the DeepSeek API
-// (api.deepseek.com), built on the go-llm/openai provider with DeepSeek's
+// (api.deepseek.com), built on the go-llm/openaicompat engine with DeepSeek's
 // dialect.
 //
 //	p, err := deepseek.New(deepseek.Config{APIKey: key})
@@ -103,6 +103,6 @@
 //
 // # Design constraints
 //
-// Same as go-llm/openai: no environment reads, retries in llm.Client,
+// Same as go-llm/openaicompat: no environment reads, retries in llm.Client,
 // HeaderFunc on every request.
 package deepseek

@@ -1,4 +1,4 @@
-package openai_test
+package openaicompat_test
 
 import (
 	"context"
@@ -9,7 +9,7 @@ import (
 	"testing"
 
 	llm "github.com/andywang2011/go-llm"
-	"github.com/andywang2011/go-llm/openai"
+	"github.com/andywang2011/go-llm/openaicompat"
 )
 
 func TestEmbedOrdersByIndex(t *testing.T) {
@@ -55,7 +55,7 @@ func echoEmbeddings(w http.ResponseWriter, r *http.Request) {
 
 func TestEmbedSplitsLargeRequests(t *testing.T) {
 	s := newServer(t, map[string]http.HandlerFunc{"POST /v1/embeddings": echoEmbeddings})
-	p := newProvider(t, s, func(c *openai.Config) { c.MaxEmbedInputs = 2 })
+	p := newProvider(t, s, func(c *openaicompat.Config) { c.MaxEmbedInputs = 2 })
 	inputs := []string{"0", "1", "2", "3", "4"}
 	resp, err := newClient(t, p).Embed(context.Background(), llm.EmbedReq{Model: "m", Inputs: inputs})
 	if err != nil {

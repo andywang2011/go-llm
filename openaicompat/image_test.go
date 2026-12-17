@@ -1,4 +1,4 @@
-package openai_test
+package openaicompat_test
 
 import (
 	"context"

@@ -1,4 +1,4 @@
-package openai_test
+package openaicompat_test
 
 import (
 	"context"
@@ -10,7 +10,7 @@ import (
 	"time"
 
 	llm "github.com/andywang2011/go-llm"
-	"github.com/andywang2011/go-llm/openai"
+	"github.com/andywang2011/go-llm/openaicompat"
 )
 
 func TestChatRequestTranslation(t *testing.T) {
@@ -21,7 +21,7 @@ func TestChatRequestTranslation(t *testing.T) {
 	})
 	t.Setenv("OPENAI_BASE_URL", "http://127.0.0.1:1") // must be ignored
 	t.Setenv("OPENAI_ORG_ID", "org-from-env")
-	p := newProvider(t, s, func(c *openai.Config) {
+	p := newProvider(t, s, func(c *openaicompat.Config) {
 		c.HeaderFunc = llm.HigressHeaders("")
 		c.Headers = http.Header{"X-Static": {"1"}}
 	})
@@ -95,9 +95,9 @@ func TestChatResponseCompatibleDialect(t *testing.T) {
 			writeJSON(w, 200, c)
 		},
 	})
-	p := newProvider(t, s, func(c *openai.Config) {
+	p := newProvider(t, s, func(c *openaicompat.Config) {
 		c.Name = "compat"
-		c.Dialect = openai.Compatible()
+		c.Dialect = openaicompat.Compatible()
 		c.Dialect.Reasoning = func(r llm.Reasoning) map[string]any { return map[string]any{"enable_thinking": true} }
 	})
 	resp, err := newClient(t, p).Chat(context.Background(), llm.ChatReq{Model: "m", MaxTokens: 9,
@@ -136,7 +136,7 @@ func TestChatStream(t *testing.T) {
 			fmt.Fprint(w, "data: [DONE]\n\n")
 		},
 	})
-	p := newProvider(t, s, func(c *openai.Config) { c.Dialect = openai.Compatible() })
+	p := newProvider(t, s, func(c *openaicompat.Config) { c.Dialect = openaicompat.Compatible() })
 	resp, err := llm.CollectStream(newClient(t, p).ChatStream(context.Background(), llm.ChatReq{Model: "m", Messages: []llm.Message{llm.User("q")}}))
 	if err != nil {
 		t.Fatal(err)
@@ -191,17 +191,20 @@ func TestChatRejectsFileURL(t *testing.T) {
 }
 
 func TestConfig(t *testing.T) {
-	if _, err := openai.New(openai.Config{}); err == nil {
+	if _, err := openaicompat.New(openaicompat.Config{}); err == nil {
 		t.Fatal("missing key must fail")
 	}
-	if _, err := openai.New(openai.Config{APIKey: "k", BaseURL: "ftp://x"}); err == nil {
+	if _, err := openaicompat.New(openaicompat.Config{APIKey: "k"}); err == nil {
+		t.Fatal("missing base URL must fail")
+	}
+	if _, err := openaicompat.New(openaicompat.Config{APIKey: "k", BaseURL: "ftp://x"}); err == nil {
 		t.Fatal("bad base URL must fail")
 	}
-	p, err := openai.New(openai.Config{APIKey: "sk-secret"})
-	if err != nil || p.Name() != "openai" {
+	p, err := openaicompat.New(openaicompat.Config{APIKey: "sk-secret", BaseURL: "https://x.example/v1"})
+	if err != nil || p.Name() != "openaicompat" {
 		t.Fatal(err)
 	}
-	if s := fmt.Sprintf("%v %#v", p, openai.Config{APIKey: "sk-secret"}); strings.Contains(s, "sk-secret") {
+	if s := fmt.Sprintf("%v %#v", p, openaicompat.Config{APIKey: "sk-secret"}); strings.Contains(s, "sk-secret") {
 		t.Fatalf("key leaked: %s", s)
 	}
 }

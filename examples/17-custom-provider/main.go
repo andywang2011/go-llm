@@ -18,19 +18,19 @@ import (
 	"strings"
 
 	llm "github.com/andywang2011/go-llm"
-	"github.com/andywang2011/go-llm/openai"
+	"github.com/andywang2011/go-llm/openaicompat"
 )
 
 // newCompatible registers an OpenAI-compatible vendor (Moonshot, Zhipu,
 // vLLM, Ollama ...): only the name, base URL, key and dialect differ.
-func newCompatible(name, baseURL, key string) (*openai.Provider, error) {
-	d := openai.Compatible()
+func newCompatible(name, baseURL, key string) (*openaicompat.Provider, error) {
+	d := openaicompat.Compatible()
 	// Adjust when the vendor names fields differently, for example its
 	// thinking switch (see deepseek.Dialect for a complete case):
 	d.Reasoning = func(r llm.Reasoning) map[string]any {
 		return map[string]any{"enable_thinking": r.Effort != "none"}
 	}
-	return openai.New(openai.Config{Name: name, BaseURL: baseURL, APIKey: key, Dialect: d})
+	return openaicompat.New(openaicompat.Config{Name: name, BaseURL: baseURL, APIKey: key, Dialect: d})
 }
 
 // EchoProvider is a minimal custom provider with chat and streaming.

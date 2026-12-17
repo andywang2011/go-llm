@@ -1,4 +1,4 @@
-package openai_test
+package openaicompat_test
 
 import (
 	"bytes"
@@ -10,7 +10,7 @@ import (
 	"testing"
 
 	llm "github.com/andywang2011/go-llm"
-	"github.com/andywang2011/go-llm/openai"
+	"github.com/andywang2011/go-llm/openaicompat"
 )
 
 // server is a scripted OpenAI-compatible endpoint that records requests.
@@ -78,13 +78,13 @@ func writeJSON(w http.ResponseWriter, status int, v any) {
 	_ = json.NewEncoder(w).Encode(v)
 }
 
-func newProvider(t *testing.T, s *server, mutate func(*openai.Config)) *openai.Provider {
+func newProvider(t *testing.T, s *server, mutate func(*openaicompat.Config)) *openaicompat.Provider {
 	t.Helper()
-	cfg := openai.Config{APIKey: "sk-test", BaseURL: s.URL + "/v1", HTTPClient: s.Client()}
+	cfg := openaicompat.Config{APIKey: "sk-test", BaseURL: s.URL + "/v1", HTTPClient: s.Client()}
 	if mutate != nil {
 		mutate(&cfg)
 	}
-	p, err := openai.New(cfg)
+	p, err := openaicompat.New(cfg)
 	if err != nil {
 		t.Fatal(err)
 	}

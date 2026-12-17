@@ -1,4 +1,4 @@
-package openai
+package openaicompat
 
 import (
 	"bytes"
@@ -46,7 +46,7 @@ func (p *Provider) Speech(ctx context.Context, req llm.SpeechReq) (*llm.SpeechRe
 	defer resp.Body.Close()
 	b, err := io.ReadAll(io.LimitReader(resp.Body, maxSpeechBytes+1))
 	if err != nil {
-		return nil, fmt.Errorf("openai: read speech: %w", err)
+		return nil, fmt.Errorf("openaicompat: read speech: %w", err)
 	}
 	if len(b) > maxSpeechBytes {
 		return nil, &llm.Error{Provider: p.cfg.Name, Model: req.Model, Message: "speech response too large"}

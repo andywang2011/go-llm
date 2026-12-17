@@ -14,19 +14,19 @@ import (
 
 	llm "github.com/andywang2011/go-llm"
 	"github.com/andywang2011/go-llm/gemini"
-	"github.com/andywang2011/go-llm/openai"
+	"github.com/andywang2011/go-llm/openaicompat"
 )
 
 func main() {
 	base, key := os.Getenv("LLM_GATEWAY_URL"), os.Getenv("LLM_GATEWAY_KEY")
 
 	// OpenAI-compatible entry: every vendor the gateway knows, by model name.
-	gw, err := openai.New(openai.Config{
+	gw, err := openaicompat.New(openaicompat.Config{
 		Name:       "gateway",
 		BaseURL:    base + "/v1",
 		APIKey:     key,
 		HeaderFunc: llm.HigressHeaders(""),
-		Dialect:    openai.Compatible(),
+		Dialect:    openaicompat.Compatible(),
 	})
 	if err != nil {
 		log.Fatal(err)

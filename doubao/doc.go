@@ -1,5 +1,5 @@
 // Package doubao is the go-llm provider for Doubao on Volcengine Ark
-// (ark.cn-beijing.volces.com), built on the go-llm/openai provider for chat
+// (ark.cn-beijing.volces.com), built on the go-llm/openaicompat engine for chat
 // and on Ark's own endpoints for embeddings, images and files.
 //
 //	p, err := doubao.New(doubao.Config{APIKey: key})

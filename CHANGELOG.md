@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+- New module `openaicompat`: the shared OpenAI-protocol engine (`Provider`,
+  `Config`, `Dialect`, `Compatible`) that used to live in `openai`. `openai`
+  is now a thin module that configures it with OpenAI's dialect
+  (`openai.Config` has no `Dialect`; `openai.Provider` is an alias of
+  `openaicompat.Provider`). `qwen`, `deepseek` and `doubao` depend on
+  `openaicompat`, not on `openai`. `openaicompat.Config.BaseURL` is required.
+  Use `openaicompat` for any other OpenAI-compatible endpoint. Tag
+  `openaicompat/` before `openai/`, `qwen/`, `deepseek/` and `doubao/`.
+
 - `deepseek`: checked against the live API and the current docs. Model names
   are `deepseek-flash` and `deepseek-v4-pro` (examples used a stale name).
   Web tool steps (`server_tool_calls`) are now kept on `resp.Message`, so
@@ -20,7 +29,7 @@
 ## v0.1.0
 
 First release. Core module `github.com/andywang2011/go-llm` and provider
-modules `openai`, `gemini`, `qwen`, `claude`, `doubao` and `deepseek` share the version number.
+modules `openaicompat`, `openai`, `gemini`, `qwen`, `claude`, `doubao` and `deepseek` share the version number.
 
 ### Added
 
@@ -37,8 +46,8 @@ modules `openai`, `gemini`, `qwen`, `claude`, `doubao` and `deepseek` share the 
 - Gateway support: `HeaderFunc`, `HigressHeaders`.
 - `llmtest.Fake`: in-memory provider with scripted replies and recorded
   requests.
-- `openai`: OpenAI and OpenAI-compatible APIs on openai-go v4, with
-  `Dialect` for vendor differences.
+- `openai`: OpenAI on openai-go v4, with the shared `openaicompat` engine
+  (`Dialect` for vendor differences).
 - `gemini`: Gemini Developer API on google.golang.org/genai (inline batches).
 - `qwen`: DashScope compatible mode plus native asynchronous image tasks and
   qwen-long `fileid://` handling.

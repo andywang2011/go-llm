@@ -9,11 +9,13 @@ import (
 	"time"
 
 	llm "github.com/andywang2011/go-llm"
+	"github.com/andywang2011/go-llm/openaicompat"
 )
 
 // Defaults.
 const (
-	DefaultName    = "openai"
+	DefaultName = "openai"
+	// DefaultBaseURL is the OpenAI API root.
 	DefaultBaseURL = "https://api.openai.com/v1"
 	// DefaultTimeout bounds one non-streaming request. Streams, batch result
 	// downloads and file content are bounded by the caller's context only.
@@ -27,7 +29,9 @@ type Config struct {
 	// Name is the provider name used in routes; default "openai".
 	Name string
 	// BaseURL is the API root including the version path; default
-	// https://api.openai.com/v1. For a gateway, its OpenAI-compatible root.
+	// https://api.openai.com/v1. Set it to reach OpenAI through a gateway or
+	// a proxy; for another vendor's OpenAI-compatible endpoint use the
+	// openaicompat module instead.
 	BaseURL string
 	// APIKey is sent as a Bearer token. Required.
 	APIKey string
@@ -43,55 +47,15 @@ type Config struct {
 	Timeout time.Duration
 	// HTTPClient replaces the default client (proxies, TLS, httptest).
 	HTTPClient *http.Client
-	// Dialect adapts to OpenAI-compatible vendors; the zero value is [OpenAI].
-	Dialect Dialect
 	// MaxEmbedInputs is the most inputs sent in one embeddings request;
 	// Embed splits larger requests and joins the results. Zero means
 	// DefaultMaxEmbedInputs.
 	MaxEmbedInputs int
 }
 
-// Dialect describes how an OpenAI-compatible endpoint differs from OpenAI.
-type Dialect struct {
-	// MaxTokensField is the body field for llm.ChatReq.MaxTokens:
-	// "max_completion_tokens" (OpenAI, required by reasoning models) or
-	// "max_tokens" (most compatible vendors). Empty means "max_completion_tokens".
-	MaxTokensField string
-	// ReasoningField is the assistant message field that carries reasoning
-	// text in responses and stream deltas ("reasoning_content" for DeepSeek,
-	// Qwen, Doubao). Empty means the vendor returns none.
-	ReasoningField string
-	// Reasoning maps llm.Reasoning to extra body fields. Nil sends OpenAI's
-	// reasoning_effort.
-	Reasoning func(r llm.Reasoning) map[string]any
-	// JSONObjectOnly marks vendors with JSON mode but no JSON Schema: a
-	// json_schema ResponseFormat is sent as json_object, and a system message
-	// carrying the schema (llm.SchemaInstruction) is put first. It also
-	// satisfies vendors that require the word "json" in the prompt.
-	JSONObjectOnly bool
-	// ExtraRoles are vendor-defined message roles sent as {"role", "content"}
-	// with the message text (DeepSeek's "latest_reminder").
-	ExtraRoles []llm.Role
-	// EchoReasoning sends the reasoning text of earlier assistant turns back
-	// in ReasoningField. DeepSeek requires it in thinking mode with tools.
-	EchoReasoning bool
-	// NoStreamUsage stops the provider from asking for usage in streams
-	// (stream_options.include_usage), for endpoints that reject it.
-	NoStreamUsage bool
-}
-
-// OpenAI is the dialect of api.openai.com.
-func OpenAI() Dialect { return Dialect{MaxTokensField: "max_completion_tokens"} }
-
-// Compatible is a dialect for typical OpenAI-compatible vendors: max_tokens
-// and reasoning text in reasoning_content.
-func Compatible() Dialect {
-	return Dialect{MaxTokensField: "max_tokens", ReasoningField: "reasoning_content"}
-}
-
 // ConfigDefault returns a Config with the defaults filled in; set APIKey.
 func ConfigDefault() Config {
-	return Config{Name: DefaultName, BaseURL: DefaultBaseURL, Timeout: DefaultTimeout, Dialect: OpenAI()}
+	return Config{Name: DefaultName, BaseURL: DefaultBaseURL, Timeout: DefaultTimeout, MaxEmbedInputs: DefaultMaxEmbedInputs}
 }
 
 // Validate reports missing or malformed fields.
@@ -102,33 +66,31 @@ func (c Config) Validate() error {
 	if c.BaseURL != "" && !strings.HasPrefix(c.BaseURL, "http://") && !strings.HasPrefix(c.BaseURL, "https://") {
 		return fmt.Errorf("openai: BaseURL %q must start with http:// or https://", c.BaseURL)
 	}
-	if c.MaxEmbedInputs < 0 {
-		return errors.New("openai: MaxEmbedInputs must not be negative")
-	}
-	if c.Timeout < 0 {
-		return errors.New("openai: Timeout must not be negative")
+	if c.MaxEmbedInputs < 0 || c.Timeout < 0 {
+		return errors.New("openai: MaxEmbedInputs and Timeout must not be negative")
 	}
 	return nil
 }
 
-func (c Config) withDefaults() Config {
+func (c Config) compat() openaicompat.Config {
 	if c.Name == "" {
 		c.Name = DefaultName
 	}
 	if c.BaseURL == "" {
 		c.BaseURL = DefaultBaseURL
 	}
-	c.BaseURL = strings.TrimRight(c.BaseURL, "/")
 	if c.Timeout == 0 {
 		c.Timeout = DefaultTimeout
 	}
 	if c.MaxEmbedInputs == 0 {
 		c.MaxEmbedInputs = DefaultMaxEmbedInputs
 	}
-	if c.Dialect.MaxTokensField == "" {
-		c.Dialect.MaxTokensField = "max_completion_tokens"
+	return openaicompat.Config{
+		Name: c.Name, BaseURL: c.BaseURL, APIKey: c.APIKey,
+		Organization: c.Organization, Project: c.Project,
+		Headers: c.Headers, HeaderFunc: c.HeaderFunc, Timeout: c.Timeout, HTTPClient: c.HTTPClient,
+		Dialect: openaicompat.OpenAI(), MaxEmbedInputs: c.MaxEmbedInputs,
 	}
-	return c
 }
 
 // String redacts the API key.

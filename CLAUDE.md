@@ -7,9 +7,9 @@
 
 ## Scope
 
-- Multi-module repository. Core `github.com/andywang2011/go-llm` (package `llm`, no third-party dependencies) plus provider modules `openai`, `gemini`, `qwen`, `claude`, `doubao`, `deepseek`, each its own `go.mod`, and `examples` (not published).
+- Multi-module repository. Core `github.com/andywang2011/go-llm` (package `llm`, no third-party dependencies) plus provider modules `openaicompat` (the shared OpenAI-protocol engine), `openai`, `gemini`, `qwen`, `claude`, `doubao`, `deepseek`, each its own `go.mod`, and `examples` (not published).
 - Consumers: applications that call several LLM vendors through one API, directly or through an AI gateway.
-- `git tag` and the CHANGELOG are authoritative for versions. Tag order: core `v0.x.y` first, then `openai/v0.x.y`, then `gemini/`, `qwen/`, `claude/`, `doubao/` and `deepseek/` (qwen, doubao and deepseek require openai).
+- `git tag` and the CHANGELOG are authoritative for versions. Tag order: core `v0.x.y` first, then `openaicompat/v0.x.y`, then `openai/`, `gemini/`, `qwen/`, `claude/`, `doubao/` and `deepseek/` (openai, qwen, doubao and deepseek require openaicompat).
 
 ## Commands
 
@@ -24,7 +24,7 @@ python3 scripts/check_no_han.py && python3 scripts/check_readme_headings.py
 
 | Area | Entry point |
 |---|---|
-| Construction | `llm.New(Config)`; providers from `openai.New`, `gemini.New`, `qwen.New`, `claude.New`, `doubao.New`, `deepseek.New` |
+| Construction | `llm.New(Config)`; providers from `openai.New`, `openaicompat.New`, `gemini.New`, `qwen.New`, `claude.New`, `doubao.New`, `deepseek.New` |
 | Routing | `Config.Routes`, `Aliases`, `Default`; `Client.Resolve`, `Supports` |
 | Chat | `Chat`, `ChatStream`, `CollectStream`, `StreamAccumulator`; builders `System`, `User`, `UserParts`, `ToolResult`, `PDF`, `ImageURL`, ... |
 | Embeddings | `Embed` (providers split to their per-call limit), `EmbedInChunks`, `CosineSimilarity`, `Chunk` |
@@ -50,7 +50,7 @@ python3 scripts/check_no_han.py && python3 scripts/check_readme_headings.py
 
 - A request or response field with a closed set of values gets a named string type and exported constants next to its feature file; provider code compares against the constants, never bare literals.
 - File boundaries: `config.go` holds Config, defaults, validation and redaction; `client.go` holds the struct, constructor and transport helpers only; `*_iface.go` holds interfaces; each feature (`chat.go`, `stream.go`, `structured.go`, `embedding.go`, `image.go`, `audio.go`, `batch.go`, `file.go`) holds its request and response types and methods. No `types.go`. The same layout applies inside each provider module.
-- New vendor: a new nested module named after the vendor, or an `openai.Dialect` when the vendor is OpenAI-compatible. Add it to `scripts/each_module.sh`, dependabot and the README table.
+- New vendor: a new nested module named after the vendor, or an `openaicompat.Dialect` when the vendor is OpenAI-compatible. Add it to `scripts/each_module.sh`, dependabot and the README table.
 - A new shared type or capability goes in the core first; providers follow.
 - A behaviour change goes in `CHANGELOG.md`, then ask the maintainer to tag. Do not touch an application's `go.mod` and do not add a `replace`.
 - The README has exactly four sections (Install / Quick start / Examples / License). `example_test.go` and `examples/` carry the compiled proof.

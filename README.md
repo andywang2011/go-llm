@@ -11,7 +11,8 @@ so you only download the SDKs you use.
 | Module | Vendor | Capabilities |
 |---|---|---|
 | `github.com/andywang2011/go-llm` | core: `Client`, routing, types, `llmtest` fake | |
-| `github.com/andywang2011/go-llm/openai` | OpenAI and any OpenAI-compatible API (vLLM, gateways) | chat, embed, image (generate, edit, mask), speech, transcribe, batch, file |
+| `github.com/andywang2011/go-llm/openaicompat` | Shared OpenAI-protocol engine: any OpenAI-compatible API (vLLM, Moonshot, gateways) | chat, embed, image, speech, transcribe, batch, file (as far as the vendor supports) |
+| `github.com/andywang2011/go-llm/openai` | OpenAI | chat, embed, image (generate, edit, mask), speech, transcribe, batch, file |
 | `github.com/andywang2011/go-llm/gemini` | Google Gemini Developer API | chat, embed, token counting, image, speech, transcribe, batch, file |
 | `github.com/andywang2011/go-llm/qwen` | Alibaba Cloud Model Studio (DashScope) | chat, embed, rerank, image (async), speech, transcribe, batch, file |
 | `github.com/andywang2011/go-llm/claude` | Anthropic Claude | chat, thinking, token counting, batch, file (no embedding, image or audio API exists) |
@@ -22,7 +23,7 @@ so you only download the SDKs you use.
 
 ```bash
 go get github.com/andywang2011/go-llm@v0.1.0
-go get github.com/andywang2011/go-llm/openai@v0.1.0   # and/or gemini, qwen, claude, doubao, deepseek
+go get github.com/andywang2011/go-llm/openai@v0.1.0   # and/or openaicompat, gemini, qwen, claude, doubao, deepseek
 ```
 
 ## Quick start

@@ -7,7 +7,7 @@ import (
 	"maps"
 
 	llm "github.com/andywang2011/go-llm"
-	"github.com/andywang2011/go-llm/openai"
+	"github.com/andywang2011/go-llm/openaicompat"
 )
 
 // Chat implements llm.ChatProvider.
@@ -53,7 +53,7 @@ func (p *Provider) ChatStream(ctx context.Context, req llm.ChatReq) iter.Seq2[*l
 // route picks the endpoint root and adapts the request. Beta features (chat
 // prefix completion, strict tools) live under BetaBaseURL. DeepSeek names the
 // end-user id "user_id", so ChatReq.User is sent under that name.
-func (p *Provider) route(req llm.ChatReq) (*openai.Provider, llm.ChatReq, error) {
+func (p *Provider) route(req llm.ChatReq) (*openaicompat.Provider, llm.ChatReq, error) {
 	target := p.inner
 	if usesBeta(req) {
 		target = p.beta

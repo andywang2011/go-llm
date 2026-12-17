@@ -1,4 +1,4 @@
-package openai_test
+package openaicompat_test
 
 import (
 	"context"
@@ -51,7 +51,7 @@ func TestSpeech(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if string(resp.Audio) != "ID3-mp3-bytes" || resp.MIMEType != "audio/mpeg" || resp.Provider != "openai" {
+	if string(resp.Audio) != "ID3-mp3-bytes" || resp.MIMEType != "audio/mpeg" || resp.Provider != "openaicompat" {
 		t.Fatalf("resp %+v", resp)
 	}
 	b := s.last(t).json(t)

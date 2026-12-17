@@ -2,14 +2,14 @@ package deepseek
 
 import (
 	llm "github.com/andywang2011/go-llm"
-	"github.com/andywang2011/go-llm/openai"
+	"github.com/andywang2011/go-llm/openaicompat"
 	"net/http"
 )
 
 // Provider is the DeepSeek provider. It implements llm.ChatProvider only.
 type Provider struct {
-	inner *openai.Provider
-	beta  *openai.Provider // same dialect on BetaBaseURL
+	inner *openaicompat.Provider
+	beta  *openaicompat.Provider // same dialect on BetaBaseURL
 	hc    *http.Client
 	cfg   Config
 }
@@ -17,8 +17,8 @@ type Provider struct {
 var _ llm.ChatProvider = (*Provider)(nil)
 
 // Dialect is DeepSeek's OpenAI-compatible dialect.
-func Dialect() openai.Dialect {
-	d := openai.Compatible()
+func Dialect() openaicompat.Dialect {
+	d := openaicompat.Compatible()
 	d.EchoReasoning = true
 	d.ExtraRoles = []llm.Role{RoleLatestReminder}
 	d.JSONObjectOnly = true // DeepSeek has JSON mode, not JSON Schema
@@ -51,8 +51,8 @@ func New(cfg Config) (*Provider, error) {
 		return nil, err
 	}
 	cfg = cfg.withDefaults()
-	build := func(base string) (*openai.Provider, error) {
-		return openai.New(openai.Config{
+	build := func(base string) (*openaicompat.Provider, error) {
+		return openaicompat.New(openaicompat.Config{
 			Name:       cfg.Name,
 			BaseURL:    base,
 			APIKey:     cfg.APIKey,
@@ -87,4 +87,4 @@ func (p *Provider) String() string { return p.cfg.String() }
 // Compat returns the underlying OpenAI-compatible provider, for its SDK()
 // and RequestOptions escape hatches (for example the FIM completions or
 // balance endpoints).
-func (p *Provider) Compat() *openai.Provider { return p.inner }
+func (p *Provider) Compat() *openaicompat.Provider { return p.inner }

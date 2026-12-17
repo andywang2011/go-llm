@@ -1,4 +1,4 @@
-package openai_test
+package openaicompat_test
 
 import (
 	"bufio"
@@ -15,7 +15,7 @@ import (
 	"time"
 
 	llm "github.com/andywang2011/go-llm"
-	"github.com/andywang2011/go-llm/openai"
+	"github.com/andywang2011/go-llm/openaicompat"
 )
 
 func batchObject(status string) map[string]any {
@@ -76,7 +76,7 @@ func TestBatchLifecycle(t *testing.T) {
 		"GET /v1/files/file-out/content": func(w http.ResponseWriter, _ *http.Request) { fmt.Fprint(w, out) },
 		"GET /v1/files/file-err/content": func(w http.ResponseWriter, _ *http.Request) { fmt.Fprint(w, errFile) },
 	})
-	p := newProvider(t, s, func(c *openai.Config) { c.HeaderFunc = llm.HigressHeaders("") })
+	p := newProvider(t, s, func(c *openaicompat.Config) { c.HeaderFunc = llm.HigressHeaders("") })
 	c := newClient(t, p)
 	ctx := context.Background()
 

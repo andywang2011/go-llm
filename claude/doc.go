@@ -55,7 +55,7 @@
 //
 // # Design constraints
 //
-// Same as go-llm/openai: no environment reads (the SDK's ANTHROPIC_*
+// Same as go-llm/openaicompat: no environment reads (the SDK's ANTHROPIC_*
 // fallbacks are bypassed), retries in llm.Client, HeaderFunc on every
 // request. Config.AuthToken sends a bearer token for gateways that do not
 // take x-api-key.

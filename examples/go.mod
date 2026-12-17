@@ -9,6 +9,7 @@ require (
 	github.com/andywang2011/go-llm/doubao v0.1.0
 	github.com/andywang2011/go-llm/gemini v0.1.0
 	github.com/andywang2011/go-llm/openai v0.1.0
+	github.com/andywang2011/go-llm/openaicompat v0.1.0
 	github.com/andywang2011/go-llm/qwen v0.1.0
 	github.com/openai/openai-go/v4 v4.12.0
 	google.golang.org/genai v1.84.0
@@ -62,5 +63,6 @@ replace (
 	github.com/andywang2011/go-llm/doubao => ../doubao
 	github.com/andywang2011/go-llm/gemini => ../gemini
 	github.com/andywang2011/go-llm/openai => ../openai
+	github.com/andywang2011/go-llm/openaicompat => ../openaicompat
 	github.com/andywang2011/go-llm/qwen => ../qwen
 )

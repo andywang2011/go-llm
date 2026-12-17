@@ -23,9 +23,10 @@
 // interfaces. Each vendor lives in its own nested module, so an application
 // only downloads the SDKs it uses:
 //
-//   - github.com/andywang2011/go-llm/openai: the official openai-go SDK; with a
-//     dialect it also serves any OpenAI-compatible endpoint (DeepSeek,
-//     Doubao, gateways).
+//   - github.com/andywang2011/go-llm/openai: OpenAI, on the official openai-go SDK.
+//   - github.com/andywang2011/go-llm/openaicompat: the shared OpenAI-protocol
+//     engine behind openai, qwen, deepseek and doubao; with a dialect it also
+//     serves any other OpenAI-compatible endpoint (Moonshot, vLLM, gateways).
 //   - github.com/andywang2011/go-llm/gemini: the official google.golang.org/genai SDK.
 //   - github.com/andywang2011/go-llm/qwen: Alibaba DashScope (OpenAI-compatible
 //     mode plus the native image, speech and recognition APIs).

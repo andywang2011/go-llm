@@ -4,7 +4,7 @@ import (
 	"net/http"
 
 	llm "github.com/andywang2011/go-llm"
-	"github.com/andywang2011/go-llm/openai"
+	"github.com/andywang2011/go-llm/openaicompat"
 )
 
 // Provider is the Doubao (Volcengine Ark) provider. Chat runs on the
@@ -14,7 +14,7 @@ import (
 // storage and signed control-plane calls) and its voice APIs are different
 // protocols and are not covered.
 type Provider struct {
-	inner *openai.Provider
+	inner *openaicompat.Provider
 	hc    *http.Client
 	cfg   Config
 }
@@ -30,8 +30,8 @@ var (
 // reasoning_content (echoed back on later turns), max_completion_tokens
 // (it caps the thinking too), and llm.Reasoning mapped to the thinking switch
 // plus reasoning_effort.
-func Dialect(jsonObjectOnly bool) openai.Dialect {
-	d := openai.Compatible()
+func Dialect(jsonObjectOnly bool) openaicompat.Dialect {
+	d := openaicompat.Compatible()
 	d.MaxTokensField = "max_completion_tokens"
 	d.EchoReasoning = true
 	d.JSONObjectOnly = jsonObjectOnly
@@ -63,7 +63,7 @@ func New(cfg Config) (*Provider, error) {
 	if hc == nil {
 		hc = &http.Client{}
 	}
-	inner, err := openai.New(openai.Config{
+	inner, err := openaicompat.New(openaicompat.Config{
 		Name:       cfg.Name,
 		BaseURL:    cfg.BaseURL,
 		APIKey:     cfg.APIKey,
@@ -87,4 +87,4 @@ func (p *Provider) String() string { return p.cfg.String() }
 
 // Compat returns the underlying OpenAI-compatible provider, for its SDK()
 // and RequestOptions escape hatches.
-func (p *Provider) Compat() *openai.Provider { return p.inner }
+func (p *Provider) Compat() *openaicompat.Provider { return p.inner }

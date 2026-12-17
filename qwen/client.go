@@ -6,7 +6,7 @@ import (
 	"net/http"
 
 	llm "github.com/andywang2011/go-llm"
-	"github.com/andywang2011/go-llm/openai"
+	"github.com/andywang2011/go-llm/openaicompat"
 )
 
 // Provider is the DashScope provider. Chat, embeddings, batches and files
@@ -14,7 +14,7 @@ import (
 // API. It implements llm.ChatProvider, llm.EmbedProvider, llm.ImageProvider,
 // llm.ImageTaskProvider, llm.BatchProvider and llm.FileProvider.
 type Provider struct {
-	*openai.Provider
+	*openaicompat.Provider
 	cfg Config
 	hc  *http.Client
 }
@@ -29,8 +29,8 @@ var (
 )
 
 // Dialect is the OpenAI-compatible dialect of DashScope.
-func Dialect() openai.Dialect {
-	d := openai.Compatible()
+func Dialect() openaicompat.Dialect {
+	d := openaicompat.Compatible()
 	d.Reasoning = func(r llm.Reasoning) map[string]any {
 		if r.Effort == llm.EffortNone {
 			return map[string]any{"enable_thinking": false}
@@ -56,7 +56,7 @@ func New(cfg Config) (*Provider, error) {
 	}
 	d := Dialect()
 	d.JSONObjectOnly = cfg.JSONObjectOnly
-	op, err := openai.New(openai.Config{
+	op, err := openaicompat.New(openaicompat.Config{
 		Name:           cfg.Name,
 		BaseURL:        cfg.BaseURL,
 		APIKey:         cfg.APIKey,
