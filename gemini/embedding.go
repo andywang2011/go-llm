@@ -9,6 +9,8 @@ import (
 
 // Embed implements llm.EmbedProvider. TaskType is passed through
 // ("RETRIEVAL_QUERY", "RETRIEVAL_DOCUMENT", "SEMANTIC_SIMILARITY", ...).
+//
+// API reference: https://ai.google.dev/api/embeddings
 func (p *Provider) Embed(ctx context.Context, req llm.EmbedReq) (*llm.EmbedResp, error) {
 	return llm.EmbedInChunks(ctx, req, p.cfg.MaxEmbedInputs, p.embedOnce)
 }

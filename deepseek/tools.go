@@ -51,6 +51,8 @@ type SearchResult struct {
 }
 
 // Search runs the web search tool (POST /v1/tools/search).
+//
+// API reference: https://api-docs.deepseek.com/zh-cn/api/search/
 func (p *Provider) Search(ctx context.Context, req SearchReq) ([]SearchResult, error) {
 	if q := strings.TrimSpace(req.Query); q == "" || len([]rune(req.Query)) > 10000 {
 		return nil, llm.InvalidRequest("deepseek: SearchReq.Query must be 1 to 10000 characters")
@@ -89,6 +91,8 @@ type Page struct {
 
 // Fetch reads one web page as Markdown (POST /v1/tools/fetch). The URL must
 // be http or https with a host, at most 8192 bytes, without user info.
+//
+// API reference: https://api-docs.deepseek.com/zh-cn/api/fetch/
 func (p *Provider) Fetch(ctx context.Context, pageURL string) (*Page, error) {
 	if pageURL == "" || len(pageURL) > 8192 || !(strings.HasPrefix(pageURL, "http://") || strings.HasPrefix(pageURL, "https://")) {
 		return nil, llm.InvalidRequest("deepseek: Fetch needs an http(s) URL of at most 8192 bytes")
@@ -152,6 +156,8 @@ func (r *OCRResult) Text() string {
 }
 
 // OCR recognizes a document or image (POST /v1/tools/ocr).
+//
+// API reference: https://api-docs.deepseek.com/zh-cn/api/ocr/
 func (p *Provider) OCR(ctx context.Context, req OCRReq) (*OCRResult, error) {
 	if len(req.Data) == 0 || req.Filename == "" {
 		return nil, llm.InvalidRequest("deepseek: OCRReq.Filename and Data are required")

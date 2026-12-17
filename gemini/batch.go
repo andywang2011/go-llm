@@ -16,6 +16,8 @@ const customIDKey = "custom_id"
 // CreateBatch implements llm.BatchProvider with inline requests. The batch
 // ID is the job name ("batches/abc"). Item Extra and Header are not
 // supported in batches.
+//
+// API reference: https://ai.google.dev/gemini-api/docs/batch-api
 func (p *Provider) CreateBatch(ctx context.Context, req llm.BatchCreateReq) (*llm.Batch, error) {
 	inlined := make([]*genai.InlinedRequest, 0, len(req.Items))
 	for i, it := range req.Items {
@@ -50,6 +52,8 @@ func (p *Provider) CreateBatch(ctx context.Context, req llm.BatchCreateReq) (*ll
 }
 
 // GetBatch implements llm.BatchProvider.
+//
+// API reference: https://ai.google.dev/gemini-api/docs/batch-api
 func (p *Provider) GetBatch(ctx context.Context, ref llm.BatchRef) (*llm.Batch, error) {
 	job, err := p.client.Batches.Get(ctx, ref.ID, &genai.GetBatchJobConfig{HTTPOptions: p.httpOptions(ref.Model, nil, true, nil)})
 	if err != nil {
@@ -59,6 +63,8 @@ func (p *Provider) GetBatch(ctx context.Context, ref llm.BatchRef) (*llm.Batch, 
 }
 
 // CancelBatch implements llm.BatchProvider.
+//
+// API reference: https://ai.google.dev/gemini-api/docs/batch-api
 func (p *Provider) CancelBatch(ctx context.Context, ref llm.BatchRef) (*llm.Batch, error) {
 	err := p.client.Batches.Cancel(ctx, ref.ID, &genai.CancelBatchJobConfig{HTTPOptions: p.httpOptions(ref.Model, nil, true, nil)})
 	if err != nil {
@@ -68,6 +74,8 @@ func (p *Provider) CancelBatch(ctx context.Context, ref llm.BatchRef) (*llm.Batc
 }
 
 // BatchResults implements llm.BatchProvider for inline results.
+//
+// API reference: https://ai.google.dev/gemini-api/docs/batch-api
 func (p *Provider) BatchResults(ctx context.Context, ref llm.BatchRef) iter.Seq2[*llm.BatchResult, error] {
 	return func(yield func(*llm.BatchResult, error) bool) {
 		job, err := p.client.Batches.Get(ctx, ref.ID, &genai.GetBatchJobConfig{HTTPOptions: p.httpOptions(ref.Model, nil, true, nil)})

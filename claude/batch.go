@@ -14,6 +14,8 @@ import (
 // CreateBatch implements llm.BatchProvider with the Message Batches API: up
 // to 100000 requests or 256 MB per batch, results within 24 hours at half
 // price. Window and Metadata are not supported and ignored.
+//
+// API reference: https://platform.claude.com/docs/en/build-with-claude/batch-processing
 func (p *Provider) CreateBatch(ctx context.Context, req llm.BatchCreateReq) (*llm.Batch, error) {
 	requests := make([]any, 0, len(req.Items))
 	for i, it := range req.Items {
@@ -34,6 +36,8 @@ func (p *Provider) CreateBatch(ctx context.Context, req llm.BatchCreateReq) (*ll
 }
 
 // GetBatch implements llm.BatchProvider.
+//
+// API reference: https://platform.claude.com/docs/en/build-with-claude/batch-processing
 func (p *Provider) GetBatch(ctx context.Context, ref llm.BatchRef) (*llm.Batch, error) {
 	b, err := p.batches.Get(ctx, ref.ID, sdk.MessageBatchGetParams{}, p.timed(p.RequestOptions(ref.Model, nil))...)
 	if err != nil {
@@ -43,6 +47,8 @@ func (p *Provider) GetBatch(ctx context.Context, ref llm.BatchRef) (*llm.Batch, 
 }
 
 // CancelBatch implements llm.BatchProvider.
+//
+// API reference: https://platform.claude.com/docs/en/build-with-claude/batch-processing
 func (p *Provider) CancelBatch(ctx context.Context, ref llm.BatchRef) (*llm.Batch, error) {
 	b, err := p.batches.Cancel(ctx, ref.ID, sdk.MessageBatchCancelParams{}, p.timed(p.RequestOptions(ref.Model, nil))...)
 	if err != nil {
@@ -54,6 +60,8 @@ func (p *Provider) CancelBatch(ctx context.Context, ref llm.BatchRef) (*llm.Batc
 // BatchResults implements llm.BatchProvider. Results are not in request
 // order; match them by CustomID. Canceled and expired requests are reported
 // as errors.
+//
+// API reference: https://platform.claude.com/docs/en/build-with-claude/batch-processing
 func (p *Provider) BatchResults(ctx context.Context, ref llm.BatchRef) iter.Seq2[*llm.BatchResult, error] {
 	return func(yield func(*llm.BatchResult, error) bool) {
 		stream := p.batches.ResultsStreaming(ctx, ref.ID, sdk.MessageBatchResultsParams{}, p.RequestOptions(ref.Model, nil)...)

@@ -13,6 +13,8 @@ import (
 // so one call covers generation and editing. These models return one image
 // per call, so N > 1 makes N sequential calls. Imagen models are not
 // available on the Gemini Developer API through the SDK and are not supported.
+//
+// API reference: https://ai.google.dev/gemini-api/docs/image-generation
 func (p *Provider) GenerateImage(ctx context.Context, req llm.ImageReq) (*llm.ImageResp, error) {
 	if strings.HasPrefix(req.Model, "imagen") {
 		return nil, llm.Unsupported(p.cfg.Name, "Imagen models (use a Gemini image model such as gemini-2.5-flash-image)")

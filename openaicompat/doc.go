@@ -36,4 +36,8 @@
 //     calls, so a gateway that routes on a model header works for batches too.
 //   - [Provider.SDK] exposes the configured SDK services for API areas this
 //     package does not wrap; per-call headers are then the caller's job.
+//
+// # API documentation
+//
+//   - OpenAI API reference (the protocol): https://platform.openai.com/docs/api-reference
 package openaicompat

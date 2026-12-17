@@ -31,6 +31,8 @@ var (
 // "wav" or empty wraps it in a WAV header; other formats are rejected.
 // Instructions are put in front of the text ("Say cheerfully: ..."), which
 // is how Gemini TTS takes style direction. Speed is not supported.
+//
+// API reference: https://ai.google.dev/gemini-api/docs/speech-generation
 func (p *Provider) Speech(ctx context.Context, req llm.SpeechReq) (*llm.SpeechResp, error) {
 	format := strings.ToLower(string(req.Format))
 	if format != "" && format != string(llm.AudioWAV) && format != string(llm.AudioPCM) {
@@ -122,6 +124,8 @@ const transcribePrompt = "Transcribe the speech in this audio verbatim. Reply wi
 // instruction go through generateContent. URL must be a Gemini file URI
 // (from UploadFile) or a URL Gemini can read. Timestamps asks for JSON
 // segments; Gemini's times are approximate.
+//
+// API reference: https://ai.google.dev/gemini-api/docs/audio
 func (p *Provider) Transcribe(ctx context.Context, req llm.TranscribeReq) (*llm.TranscribeResp, error) {
 	audio := &genai.Part{}
 	if len(req.Audio) > 0 {

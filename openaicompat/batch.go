@@ -31,6 +31,8 @@ type batchLine struct {
 // CreateBatch implements llm.BatchProvider: it writes the requests as JSONL,
 // uploads the file with purpose "batch" and creates the batch. When batch
 // creation fails the uploaded file is deleted.
+//
+// API reference: https://platform.openai.com/docs/api-reference/batch/create
 func (p *Provider) CreateBatch(ctx context.Context, req llm.BatchCreateReq) (*llm.Batch, error) {
 	window := "24h"
 	if req.Window > 0 {
@@ -77,6 +79,8 @@ func (p *Provider) CreateBatch(ctx context.Context, req llm.BatchCreateReq) (*ll
 }
 
 // GetBatch implements llm.BatchProvider.
+//
+// API reference: https://platform.openai.com/docs/api-reference/batch/retrieve
 func (p *Provider) GetBatch(ctx context.Context, ref llm.BatchRef) (*llm.Batch, error) {
 	b, err := p.batches.Get(ctx, ref.ID, p.timed(p.RequestOptions(ref.Model, nil))...)
 	if err != nil {
@@ -86,6 +90,8 @@ func (p *Provider) GetBatch(ctx context.Context, ref llm.BatchRef) (*llm.Batch, 
 }
 
 // CancelBatch implements llm.BatchProvider.
+//
+// API reference: https://platform.openai.com/docs/api-reference/batch/cancel
 func (p *Provider) CancelBatch(ctx context.Context, ref llm.BatchRef) (*llm.Batch, error) {
 	b, err := p.batches.Cancel(ctx, ref.ID, p.timed(p.RequestOptions(ref.Model, nil))...)
 	if err != nil {
@@ -96,6 +102,8 @@ func (p *Provider) CancelBatch(ctx context.Context, ref llm.BatchRef) (*llm.Batc
 
 // BatchResults implements llm.BatchProvider: it streams the output file,
 // then the error file.
+//
+// API reference: https://platform.openai.com/docs/api-reference/batch/retrieve
 func (p *Provider) BatchResults(ctx context.Context, ref llm.BatchRef) iter.Seq2[*llm.BatchResult, error] {
 	return func(yield func(*llm.BatchResult, error) bool) {
 		opts := p.RequestOptions(ref.Model, nil)

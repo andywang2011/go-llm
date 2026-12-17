@@ -15,6 +15,8 @@ var _ llm.CountTokensProvider = (*Provider)(nil)
 // Developer API does not take a system instruction or tools here, so the
 // system prompt and the tool declarations are counted as plain text in front
 // of the messages: the result is close to, not exactly, what generation uses.
+//
+// API reference: https://ai.google.dev/api/tokens
 func (p *Provider) CountTokens(ctx context.Context, req llm.CountTokensReq) (*llm.CountTokensResp, error) {
 	contents, system, err := p.toContents(req.Messages)
 	if err != nil {

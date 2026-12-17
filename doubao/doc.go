@@ -65,4 +65,8 @@
 // The wire formats follow Volcengine's documentation. The image and
 // embedding endpoints have not been run against a live key: check the first
 // call and report differences.
+//
+// # API documentation
+//
+//   - Chat API: https://www.volcengine.com/docs/82379/1298454
 package doubao

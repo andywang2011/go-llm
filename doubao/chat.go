@@ -14,6 +14,8 @@ import (
 // {"web_search_options": {}}; cache hits are reported in
 // llm.Usage.CachedInputTokens. The model is a model name such as
 // doubao-seed-1-6-250615 or an inference endpoint id (ep-...).
+//
+// API reference: https://www.volcengine.com/docs/82379/1298454
 func (p *Provider) Chat(ctx context.Context, req llm.ChatReq) (*llm.ChatResp, error) {
 	return p.inner.Chat(ctx, req)
 }

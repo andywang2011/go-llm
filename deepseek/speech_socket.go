@@ -42,6 +42,8 @@ type SpeechSession struct {
 }
 
 // SpeechSocket opens a streaming session on /v1/tools/tts. Close it when done.
+//
+// API reference: https://api-docs.deepseek.com/zh-cn/api/tts/
 func (p *Provider) SpeechSocket(ctx context.Context, opts SpeechSocketOpts) (*SpeechSession, error) {
 	format := strings.ToLower(opts.Format)
 	mime := ""
@@ -183,6 +185,8 @@ func (s *SpeechSession) Close() error {
 // still writing. The session is opened, fed and closed for you.
 //
 //	for audio, err := range p.SpeechChunks(ctx, deepseek.SpeechSocketOpts{}, texts) { ... }
+//
+// API reference: https://api-docs.deepseek.com/zh-cn/api/tts/
 func (p *Provider) SpeechChunks(ctx context.Context, opts SpeechSocketOpts, texts iter.Seq[string]) iter.Seq2[[]byte, error] {
 	return func(yield func([]byte, error) bool) {
 		ctx, cancel := context.WithCancel(ctx)

@@ -10,6 +10,8 @@ import (
 )
 
 // UploadFile implements llm.FileProvider.
+//
+// API reference: https://platform.openai.com/docs/api-reference/files/create
 func (p *Provider) UploadFile(ctx context.Context, req llm.FileUploadReq) (*llm.File, error) {
 	purpose := req.Purpose
 	if purpose == "" {
@@ -30,6 +32,8 @@ func (p *Provider) UploadFile(ctx context.Context, req llm.FileUploadReq) (*llm.
 }
 
 // GetFile implements llm.FileProvider.
+//
+// API reference: https://platform.openai.com/docs/api-reference/files/retrieve
 func (p *Provider) GetFile(ctx context.Context, ref llm.FileRef) (*llm.File, error) {
 	f, err := p.files.Get(ctx, ref.ID, p.timed(p.RequestOptions(ref.Model, nil))...)
 	if err != nil {
@@ -39,12 +43,16 @@ func (p *Provider) GetFile(ctx context.Context, ref llm.FileRef) (*llm.File, err
 }
 
 // DeleteFile implements llm.FileProvider.
+//
+// API reference: https://platform.openai.com/docs/api-reference/files/delete
 func (p *Provider) DeleteFile(ctx context.Context, ref llm.FileRef) error {
 	_, err := p.files.Delete(ctx, ref.ID, p.timed(p.RequestOptions(ref.Model, nil))...)
 	return p.wrapErr(ref.Model, err)
 }
 
 // FileContent implements llm.FileProvider. The caller closes the body.
+//
+// API reference: https://platform.openai.com/docs/api-reference/files/retrieve-contents
 func (p *Provider) FileContent(ctx context.Context, ref llm.FileRef) (io.ReadCloser, error) {
 	r, err := p.files.Content(ctx, ref.ID, p.RequestOptions(ref.Model, nil)...)
 	if err != nil {

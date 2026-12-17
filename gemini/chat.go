@@ -13,6 +13,8 @@ import (
 )
 
 // Chat implements llm.ChatProvider.
+//
+// API reference: https://ai.google.dev/api/generate-content
 func (p *Provider) Chat(ctx context.Context, req llm.ChatReq) (*llm.ChatResp, error) {
 	contents, cfg, err := p.chatRequest(req)
 	if err != nil {
@@ -27,6 +29,8 @@ func (p *Provider) Chat(ctx context.Context, req llm.ChatReq) (*llm.ChatResp, er
 }
 
 // ChatStream implements llm.ChatProvider.
+//
+// API reference: https://ai.google.dev/api/generate-content
 func (p *Provider) ChatStream(ctx context.Context, req llm.ChatReq) iter.Seq2[*llm.StreamEvent, error] {
 	return func(yield func(*llm.StreamEvent, error) bool) {
 		contents, cfg, err := p.chatRequest(req)

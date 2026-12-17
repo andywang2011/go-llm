@@ -12,4 +12,8 @@
 // The SDK's environment defaults (OPENAI_API_KEY, ...) are never read.
 // [Provider.SDK] exposes the configured official SDK services for areas this
 // library does not wrap.
+//
+// # API documentation
+//
+//   - OpenAI API reference: https://platform.openai.com/docs/api-reference
 package openai

@@ -66,12 +66,16 @@ func isDocument(name, mime string) bool {
 // with the default purpose (user_data), which DeepSeek rejects, is uploaded
 // as text_recognition; pass [PurposeRichLayout] to keep the images inside it.
 // The file never expires; use [Provider.UploadFileExpiring] to set a lifetime.
+//
+// API reference: https://api-docs.deepseek.com/zh-cn/api/create-file/
 func (p *Provider) UploadFile(ctx context.Context, req llm.FileUploadReq) (*llm.File, error) {
 	return p.UploadFileExpiring(ctx, req, 0)
 }
 
 // UploadFileExpiring is UploadFile with a lifetime: ttl between one hour and
 // 30 days, or zero for a file that never expires.
+//
+// API reference: https://api-docs.deepseek.com/zh-cn/api/create-file/
 func (p *Provider) UploadFileExpiring(ctx context.Context, req llm.FileUploadReq, ttl time.Duration) (*llm.File, error) {
 	if req.Reader == nil {
 		return nil, llm.InvalidRequest("deepseek: Reader is required")
@@ -118,6 +122,8 @@ func (p *Provider) UploadFileExpiring(ctx context.Context, req llm.FileUploadReq
 }
 
 // GetFile implements llm.FileProvider.
+//
+// API reference: https://api-docs.deepseek.com/zh-cn/api/retrieve-file/
 func (p *Provider) GetFile(ctx context.Context, ref llm.FileRef) (*llm.File, error) {
 	var w fileWire
 	if err := p.doJSON(ctx, http.MethodGet, p.cfg.BaseURL, "/files/"+url.PathEscape(ref.ID), ref.Model, nil, nil, &w); err != nil {
@@ -127,6 +133,8 @@ func (p *Provider) GetFile(ctx context.Context, ref llm.FileRef) (*llm.File, err
 }
 
 // DeleteFile implements llm.FileProvider.
+//
+// API reference: https://api-docs.deepseek.com/zh-cn/api/delete-file/
 func (p *Provider) DeleteFile(ctx context.Context, ref llm.FileRef) error {
 	var out struct {
 		Deleted bool `json:"deleted"`
@@ -168,6 +176,8 @@ type FileList struct {
 
 // ListFiles returns one page of the account's files. Recognition files
 // appear only after parsing succeeded. Continue with After set to LastID.
+//
+// API reference: https://api-docs.deepseek.com/zh-cn/api/list-files/
 func (p *Provider) ListFiles(ctx context.Context, req ListFilesReq) (*FileList, error) {
 	if req.Limit < 0 || req.Limit > 1000 {
 		return nil, llm.InvalidRequest("deepseek: ListFilesReq.Limit must be 0 to 1000")

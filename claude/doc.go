@@ -59,4 +59,11 @@
 // fallbacks are bypassed), retries in llm.Client, HeaderFunc on every
 // request. Config.AuthToken sends a bearer token for gateways that do not
 // take x-api-key.
+//
+// # API documentation
+//
+//   - Messages API: https://platform.claude.com/docs/en/api/messages
+//   - Batch processing: https://platform.claude.com/docs/en/build-with-claude/batch-processing
+//   - Files: https://platform.claude.com/docs/en/build-with-claude/files
+//   - Token counting: https://platform.claude.com/docs/en/build-with-claude/token-counting
 package claude

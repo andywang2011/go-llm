@@ -22,6 +22,8 @@ const (
 
 // Speech implements llm.SpeechProvider with /audio/speech. Format defaults
 // to mp3.
+//
+// API reference: https://platform.openai.com/docs/api-reference/audio/createSpeech
 func (p *Provider) Speech(ctx context.Context, req llm.SpeechReq) (*llm.SpeechResp, error) {
 	format := defaultName(string(req.Format), string(llm.AudioMP3))
 	params := sdk.AudioSpeechNewParams{
@@ -61,6 +63,8 @@ func (p *Provider) Speech(ctx context.Context, req llm.SpeechReq) (*llm.SpeechRe
 // Transcribe implements llm.TranscribeProvider with /audio/transcriptions.
 // Timestamps asks for verbose_json with segments (whisper-1); the
 // gpt-4o-transcribe models return text only.
+//
+// API reference: https://platform.openai.com/docs/api-reference/audio/createTranscription
 func (p *Provider) Transcribe(ctx context.Context, req llm.TranscribeReq) (*llm.TranscribeResp, error) {
 	if len(req.Audio) == 0 {
 		return nil, llm.InvalidRequest("OpenAI transcription needs Audio bytes, not a URL")

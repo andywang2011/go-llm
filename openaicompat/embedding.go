@@ -11,6 +11,8 @@ import (
 // Embed implements llm.EmbedProvider. TaskType is ignored. Requests with
 // more than Config.MaxEmbedInputs inputs are split into several calls whose
 // vectors and usage are joined in input order.
+//
+// API reference: https://platform.openai.com/docs/api-reference/embeddings/create
 func (p *Provider) Embed(ctx context.Context, req llm.EmbedReq) (*llm.EmbedResp, error) {
 	return llm.EmbedInChunks(ctx, req, p.cfg.MaxEmbedInputs, p.embedOnce)
 }

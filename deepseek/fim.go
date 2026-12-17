@@ -131,6 +131,8 @@ func (w fimWire) usage() *llm.Usage {
 
 // Complete runs a fill-in-the-middle completion. Retries are not applied:
 // wrap the call yourself if you need them.
+//
+// API reference: https://api-docs.deepseek.com/zh-cn/api/create-completion/
 func (p *Provider) Complete(ctx context.Context, req FIMReq) (*FIMResp, error) {
 	body, err := req.body(false)
 	if err != nil {
@@ -155,6 +157,8 @@ func (p *Provider) Complete(ctx context.Context, req FIMReq) (*FIMResp, error) {
 }
 
 // CompleteStream is [Provider.Complete] as a stream of text pieces.
+//
+// API reference: https://api-docs.deepseek.com/zh-cn/api/create-completion/
 func (p *Provider) CompleteStream(ctx context.Context, req FIMReq) iter.Seq2[*FIMChunk, error] {
 	return func(yield func(*FIMChunk, error) bool) {
 		body, err := req.body(true)

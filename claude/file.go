@@ -13,6 +13,8 @@ import (
 // reference the file in later requests with llm.FileRefPart (images and PDFs).
 // Purpose is ignored: Anthropic files have none. Only files created by the API
 // can be downloaded.
+//
+// API reference: https://platform.claude.com/docs/en/build-with-claude/files
 func (p *Provider) UploadFile(ctx context.Context, req llm.FileUploadReq) (*llm.File, error) {
 	if req.Reader == nil {
 		return nil, llm.InvalidRequest("claude: Reader is required")
@@ -34,6 +36,8 @@ func (p *Provider) UploadFile(ctx context.Context, req llm.FileUploadReq) (*llm.
 }
 
 // GetFile implements llm.FileProvider.
+//
+// API reference: https://platform.claude.com/docs/en/build-with-claude/files
 func (p *Provider) GetFile(ctx context.Context, ref llm.FileRef) (*llm.File, error) {
 	f, err := p.files.GetMetadata(ctx, ref.ID, sdk.FileGetMetadataParams{}, p.timed(p.RequestOptions(ref.Model, nil))...)
 	if err != nil {
@@ -43,12 +47,16 @@ func (p *Provider) GetFile(ctx context.Context, ref llm.FileRef) (*llm.File, err
 }
 
 // DeleteFile implements llm.FileProvider.
+//
+// API reference: https://platform.claude.com/docs/en/build-with-claude/files
 func (p *Provider) DeleteFile(ctx context.Context, ref llm.FileRef) error {
 	_, err := p.files.Delete(ctx, ref.ID, sdk.FileDeleteParams{}, p.timed(p.RequestOptions(ref.Model, nil))...)
 	return p.wrapErr(ref.Model, err)
 }
 
 // FileContent implements llm.FileProvider.
+//
+// API reference: https://platform.claude.com/docs/en/build-with-claude/files
 func (p *Provider) FileContent(ctx context.Context, ref llm.FileRef) (io.ReadCloser, error) {
 	resp, err := p.files.Download(ctx, ref.ID, sdk.FileDownloadParams{}, p.RequestOptions(ref.Model, nil)...)
 	if err != nil {

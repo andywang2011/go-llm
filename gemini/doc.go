@@ -35,4 +35,10 @@
 //   - [Config.HeaderFunc] runs on every request, for gateways.
 //   - [Provider.SDK] returns the configured *genai.Client for API areas this
 //     package does not wrap.
+//
+// # API documentation
+//
+//   - Gemini API reference: https://ai.google.dev/api
+//   - Text generation: https://ai.google.dev/api/generate-content
+//   - Embeddings: https://ai.google.dev/api/embeddings
 package gemini

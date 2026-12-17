@@ -105,4 +105,12 @@
 //
 // Same as go-llm/openaicompat: no environment reads, retries in llm.Client,
 // HeaderFunc on every request.
+//
+// # API documentation
+//
+//   - API overview: https://api-docs.deepseek.com/zh-cn/api/
+//   - Error codes: https://api-docs.deepseek.com/zh-cn/quick_start/error_codes/
+//   - Responses guide: https://api-docs.deepseek.com/zh-cn/guides/responses_api/
+//   - Anthropic-compatible API guide: https://api-docs.deepseek.com/zh-cn/guides/anthropic_api
+//   - Web tools: https://api-docs.deepseek.com/zh-cn/guides/web_tools/
 package deepseek

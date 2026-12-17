@@ -54,6 +54,8 @@ func (p *Provider) speechBody(req llm.SpeechReq, format llm.AudioFormat) (map[st
 // 24 kHz 16-bit mono). Markdown in Text is stripped before reading unless
 // Extra["filter_markdown"] is false. Instructions, Speed and Language are not
 // supported and ignored. SpeechReq.Model only routes the call.
+//
+// API reference: https://api-docs.deepseek.com/zh-cn/api/tts/
 func (p *Provider) Speech(ctx context.Context, req llm.SpeechReq) (*llm.SpeechResp, error) {
 	body, mime, err := p.speechBody(req, req.Format)
 	if err != nil {
@@ -68,6 +70,8 @@ func (p *Provider) Speech(ctx context.Context, req llm.SpeechReq) (*llm.SpeechRe
 
 // SpeechStream is Speech for long texts: audio arrives while it is being
 // synthesized. The caller closes the reader.
+//
+// API reference: https://api-docs.deepseek.com/zh-cn/api/tts/
 func (p *Provider) SpeechStream(ctx context.Context, req llm.SpeechReq) (io.ReadCloser, string, error) {
 	body, mime, err := p.speechBody(req, req.Format)
 	if err != nil {
@@ -84,6 +88,8 @@ func (p *Provider) SpeechStream(ctx context.Context, req llm.SpeechReq) (io.Read
 // tool. Audio must be 16-bit PCM WAV or Ogg Opus, sent whole. URL input,
 // Language, Prompt and Timestamps are not supported (Timestamps returns
 // llm.ErrUnsupported; the others are ignored).
+//
+// API reference: https://api-docs.deepseek.com/zh-cn/api/asr/
 func (p *Provider) Transcribe(ctx context.Context, req llm.TranscribeReq) (*llm.TranscribeResp, error) {
 	if len(req.Audio) == 0 {
 		if req.URL != "" {

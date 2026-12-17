@@ -48,4 +48,10 @@
 //
 // Same as go-llm/openai: no environment reads, retries in llm.Client,
 // HeaderFunc on every request (native image calls included).
+//
+// # API documentation
+//
+//   - Base URLs: https://www.alibabacloud.com/help/en/model-studio/base-url
+//   - Rerank: https://www.alibabacloud.com/help/en/model-studio/text-rerank-api
+//   - Qwen-TTS: https://www.alibabacloud.com/help/en/model-studio/qwen-tts
 package qwen

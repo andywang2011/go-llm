@@ -17,6 +17,8 @@ import (
 )
 
 // Chat implements llm.ChatProvider.
+//
+// API reference: https://platform.openai.com/docs/api-reference/chat/create
 func (p *Provider) Chat(ctx context.Context, req llm.ChatReq) (*llm.ChatResp, error) {
 	params, err := p.chatParams(req, false)
 	if err != nil {
@@ -30,6 +32,8 @@ func (p *Provider) Chat(ctx context.Context, req llm.ChatReq) (*llm.ChatResp, er
 }
 
 // ChatStream implements llm.ChatProvider.
+//
+// API reference: https://platform.openai.com/docs/api-reference/chat/create
 func (p *Provider) ChatStream(ctx context.Context, req llm.ChatReq) iter.Seq2[*llm.StreamEvent, error] {
 	return func(yield func(*llm.StreamEvent, error) bool) {
 		params, err := p.chatParams(req, true)

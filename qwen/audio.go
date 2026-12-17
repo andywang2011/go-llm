@@ -34,6 +34,8 @@ var (
 // kept. Language maps to language_type ("Chinese", "English", ...). Format,
 // Instructions and Speed are not supported by these models and are ignored;
 // pass other parameters through Extra.
+//
+// API reference: https://www.alibabacloud.com/help/en/model-studio/qwen-tts
 func (p *Provider) Speech(ctx context.Context, req llm.SpeechReq) (*llm.SpeechResp, error) {
 	voice := req.Voice
 	if voice == "" {
@@ -120,6 +122,8 @@ func (p *Provider) fetch(ctx context.Context, url string) ([]byte, string, error
 // system message (context such as names and terms); Language is passed in
 // asr_options. Timestamps are not supported. Extra keys are merged into
 // asr_options.
+//
+// API reference: https://www.alibabacloud.com/help/en/model-studio/qwen-asr-api-reference
 func (p *Provider) Transcribe(ctx context.Context, req llm.TranscribeReq) (*llm.TranscribeResp, error) {
 	data := req.URL
 	if len(req.Audio) > 0 {

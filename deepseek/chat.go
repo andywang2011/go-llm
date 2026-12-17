@@ -11,6 +11,8 @@ import (
 )
 
 // Chat implements llm.ChatProvider.
+//
+// API reference: https://api-docs.deepseek.com/zh-cn/api/create-chat-completion/
 func (p *Provider) Chat(ctx context.Context, req llm.ChatReq) (*llm.ChatResp, error) {
 	target, req, err := p.route(req)
 	if err != nil {
@@ -42,6 +44,8 @@ func (p *Provider) Chat(ctx context.Context, req llm.ChatReq) (*llm.ChatResp, er
 }
 
 // ChatStream implements llm.ChatProvider.
+//
+// API reference: https://api-docs.deepseek.com/zh-cn/api/create-chat-completion/
 func (p *Provider) ChatStream(ctx context.Context, req llm.ChatReq) iter.Seq2[*llm.StreamEvent, error] {
 	target, req, err := p.route(req)
 	if err != nil {

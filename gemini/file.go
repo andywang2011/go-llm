@@ -11,6 +11,8 @@ import (
 // UploadFile implements llm.FileProvider. The returned File.ID is the file
 // name ("files/abc") and File.URI the URI to use in messages
 // (llm.FileRefPart handles both). Files expire after 48 hours.
+//
+// API reference: https://ai.google.dev/api/files
 func (p *Provider) UploadFile(ctx context.Context, req llm.FileUploadReq) (*llm.File, error) {
 	f, err := p.client.Files.Upload(ctx, req.Reader, &genai.UploadFileConfig{
 		MIMEType:    req.MIMEType,
@@ -26,6 +28,8 @@ func (p *Provider) UploadFile(ctx context.Context, req llm.FileUploadReq) (*llm.
 }
 
 // GetFile implements llm.FileProvider.
+//
+// API reference: https://ai.google.dev/api/files
 func (p *Provider) GetFile(ctx context.Context, ref llm.FileRef) (*llm.File, error) {
 	f, err := p.client.Files.Get(ctx, ref.ID, &genai.GetFileConfig{HTTPOptions: p.httpOptions(ref.Model, nil, true, nil)})
 	if err != nil {
@@ -35,6 +39,8 @@ func (p *Provider) GetFile(ctx context.Context, ref llm.FileRef) (*llm.File, err
 }
 
 // DeleteFile implements llm.FileProvider.
+//
+// API reference: https://ai.google.dev/api/files
 func (p *Provider) DeleteFile(ctx context.Context, ref llm.FileRef) error {
 	_, err := p.client.Files.Delete(ctx, ref.ID, &genai.DeleteFileConfig{HTTPOptions: p.httpOptions(ref.Model, nil, true, nil)})
 	return p.wrapErr(ref.Model, err)

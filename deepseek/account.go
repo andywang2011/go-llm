@@ -24,6 +24,8 @@ type ModelInfo struct {
 }
 
 // Models lists the models the API serves, with their limits.
+//
+// API reference: https://api-docs.deepseek.com/zh-cn/api/list-models/
 func (p *Provider) Models(ctx context.Context) ([]ModelInfo, error) {
 	var out struct {
 		Data []ModelInfo `json:"data"`
@@ -52,6 +54,8 @@ type Balance struct {
 }
 
 // Balance returns the account balance.
+//
+// API reference: https://api-docs.deepseek.com/zh-cn/api/get-user-balance/
 func (p *Provider) Balance(ctx context.Context) (*Balance, error) {
 	var out Balance
 	if err := p.doJSON(ctx, http.MethodGet, p.cfg.BaseURL, "/user/balance", "", nil, nil, &out); err != nil {

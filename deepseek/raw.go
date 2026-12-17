@@ -27,12 +27,16 @@ func (p *Provider) messagesRoot() string { return p.cfg.BaseURL + "/anthropic" }
 // document sources need the header "anthropic-beta: files-api-2025-04-14".
 // The model is read from the body only for header routing; pass it as
 // body["model"].
+//
+// API reference: https://api-docs.deepseek.com/zh-cn/api/create-message/
 func (p *Provider) Messages(ctx context.Context, body any, header http.Header) (json.RawMessage, error) {
 	return p.rawJSON(ctx, p.messagesRoot(), "/v1/messages", body, header)
 }
 
 // MessagesStream is Messages with stream enabled. Events carry the names of
 // the Anthropic stream (message_start, content_block_delta, ..., message_stop).
+//
+// API reference: https://api-docs.deepseek.com/zh-cn/api/create-message/
 func (p *Provider) MessagesStream(ctx context.Context, body any, header http.Header) iter.Seq2[*SSEEvent, error] {
 	return p.rawStream(ctx, p.messagesRoot(), "/v1/messages", body, header)
 }
@@ -45,6 +49,8 @@ func (p *Provider) Responses(ctx context.Context, body any, header http.Header) 
 // ResponsesStream is Responses with stream enabled. Events are the semantic
 // events (response.created, response.output_text.delta, ...,
 // response.completed).
+//
+// API reference: https://api-docs.deepseek.com/zh-cn/api/create-response/
 func (p *Provider) ResponsesStream(ctx context.Context, body any, header http.Header) iter.Seq2[*SSEEvent, error] {
 	return p.rawStream(ctx, p.cfg.BaseURL, "/responses", body, header)
 }

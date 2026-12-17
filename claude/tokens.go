@@ -11,6 +11,8 @@ import (
 // CountTokens implements llm.CountTokensProvider with the token counting
 // endpoint: messages (images and PDFs included), the system prompt and the
 // tool schemas are counted exactly as a Chat call would send them.
+//
+// API reference: https://platform.claude.com/docs/en/build-with-claude/token-counting
 func (p *Provider) CountTokens(ctx context.Context, req llm.CountTokensReq) (*llm.CountTokensResp, error) {
 	system, msgs, err := p.toMessages(req.Messages)
 	if err != nil {

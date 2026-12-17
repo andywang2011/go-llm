@@ -20,6 +20,8 @@ const maxInputImage = 50 << 20
 // GenerateImage implements llm.ImageProvider: /images/generations without
 // inputs, /images/edits (multipart) with inputs and an optional mask. Inputs
 // given only as URLs are downloaded first (at most 50 MiB each).
+//
+// API reference: https://platform.openai.com/docs/api-reference/images/create
 func (p *Provider) GenerateImage(ctx context.Context, req llm.ImageReq) (*llm.ImageResp, error) {
 	opts := p.timed(p.RequestOptions(req.Model, req.Header))
 	var (
