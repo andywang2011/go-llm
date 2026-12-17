@@ -28,6 +28,10 @@ type Config struct {
 	APIKey string
 	// BaseURL is the API root; default DefaultBaseURL.
 	BaseURL string
+	// BetaBaseURL is the root of DeepSeek's beta features: chat prefix
+	// completion, strict tool calls and FIM completion. Default BaseURL +
+	// "/beta".
+	BetaBaseURL string
 	// Headers are sent with every request.
 	Headers http.Header
 	// HeaderFunc adds per-model headers to every request (gateways).
@@ -51,6 +55,9 @@ func (c Config) Validate() error {
 	if c.BaseURL != "" && !strings.HasPrefix(c.BaseURL, "http://") && !strings.HasPrefix(c.BaseURL, "https://") {
 		return fmt.Errorf("deepseek: BaseURL %q must start with http:// or https://", c.BaseURL)
 	}
+	if c.BetaBaseURL != "" && !strings.HasPrefix(c.BetaBaseURL, "http://") && !strings.HasPrefix(c.BetaBaseURL, "https://") {
+		return fmt.Errorf("deepseek: BetaBaseURL %q must start with http:// or https://", c.BetaBaseURL)
+	}
 	if c.Timeout < 0 {
 		return errors.New("deepseek: Timeout must not be negative")
 	}
@@ -63,6 +70,9 @@ func (c Config) withDefaults() Config {
 	}
 	if c.BaseURL == "" {
 		c.BaseURL = DefaultBaseURL
+	}
+	if c.BetaBaseURL == "" {
+		c.BetaBaseURL = strings.TrimRight(c.BaseURL, "/") + "/beta"
 	}
 	if c.Timeout == 0 {
 		c.Timeout = DefaultTimeout

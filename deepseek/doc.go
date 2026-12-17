@@ -8,8 +8,8 @@
 //
 // # Capabilities
 //
-// Chat and streaming only: the DeepSeek API has no embeddings, image, batch
-// or file endpoints, so the provider does not implement those interfaces and
+// Chat and streaming through llm.Client. The DeepSeek API has no embeddings,
+// image or batch endpoints, so the provider does not implement those interfaces and
 // llm.Client returns llm.ErrUnsupported for them. Route embeddings to another
 // vendor (OpenAI, Gemini or Qwen) by model name.
 //
@@ -17,11 +17,37 @@
 //
 // Thinking is on by default on current models. llm.Reasoning maps to the
 // "thinking" switch and reasoning_effort: Effort "none" turns thinking off;
-// "low" and "minimal" send low, "medium" and "high" send high, "max" and
-// "xhigh" send max. BudgetTokens is ignored. Reasoning text is returned as
+// "low" and "minimal" send low, "medium", "high" and "xhigh" send high (DeepSeek's
+// own mapping), "max" sends max. BudgetTokens is ignored. Reasoning text is returned as
 // a reasoning part and, when the assistant message is sent back in a later
 // turn, it is echoed in reasoning_content, which DeepSeek requires for tool
 // calls in thinking mode. Keep resp.Message unchanged when you append it.
+//
+// # DeepSeek-only parameters
+//
+// ChatOptions covers what llm.ChatReq does not model: an explicit thinking
+// switch, logprobs and top_logprobs, safety_check, title, user_id, and the
+// web search and link reading tools. Apply writes them into req.Extra, and
+// Details reads the DeepSeek-only reply fields (logprobs, title,
+// annotations, server tool calls, cache and safety token counts) from
+// resp.Raw. ChatReq.User is sent as user_id. Temperature, TopP, Stop,
+// MaxTokens, Tools, ToolChoice and ResponseFormat use the shared fields.
+//
+// # Beta features
+//
+// Chat prefix completion (deepseek.Prefix), strict tools (llm.Tool.Strict)
+// and FIM completion use Config.BetaBaseURL (default BaseURL + "/beta");
+// the provider picks the endpoint itself. FIM and the account endpoints are
+// methods of the provider, not of llm.Client: Complete, CompleteStream,
+// Models and Balance. They are not retried.
+//
+// # Not covered
+//
+// The Responses and Messages (Anthropic style) endpoints, the Files, OCR,
+// speech and web fetch tool endpoints, the latest_reminder role and echoing
+// server_tool_calls back on a later turn are not modelled. Streamed chunks
+// carry text, reasoning, tool calls and usage only: logprobs, title and
+// annotations need a non-streaming call. Use Compat().SDK() or Extra for the rest.
 //
 // # Structured output
 //

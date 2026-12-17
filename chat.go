@@ -68,6 +68,10 @@ type Message struct {
 	ToolCallID string
 	// Name is the tool name of a tool message (required by some vendors).
 	Name string
+	// Extra is merged into this message's vendor JSON, for per-message
+	// fields this library does not model (DeepSeek's "prefix"). Only
+	// OpenAI-compatible providers read it, and only on assistant messages.
+	Extra map[string]any
 }
 
 // Text returns the concatenated text parts of m.

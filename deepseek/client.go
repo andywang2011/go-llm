@@ -3,11 +3,14 @@ package deepseek
 import (
 	llm "github.com/andywang2011/go-llm"
 	"github.com/andywang2011/go-llm/openai"
+	"net/http"
 )
 
 // Provider is the DeepSeek provider. It implements llm.ChatProvider only.
 type Provider struct {
 	inner *openai.Provider
+	beta  *openai.Provider // same dialect on BetaBaseURL
+	hc    *http.Client
 	cfg   Config
 }
 
@@ -31,9 +34,9 @@ func reasoning(r llm.Reasoning) map[string]any {
 	case "":
 	case "minimal", "low":
 		m["reasoning_effort"] = "low"
-	case "medium", "high":
+	case "medium", "high", "xhigh": // DeepSeek maps medium and xhigh to high
 		m["reasoning_effort"] = "high"
-	case "xhigh", "max":
+	case "max":
 		m["reasoning_effort"] = "max"
 	default:
 		m["reasoning_effort"] = r.Effort
@@ -47,20 +50,31 @@ func New(cfg Config) (*Provider, error) {
 		return nil, err
 	}
 	cfg = cfg.withDefaults()
-	inner, err := openai.New(openai.Config{
-		Name:       cfg.Name,
-		BaseURL:    cfg.BaseURL,
-		APIKey:     cfg.APIKey,
-		Headers:    cfg.Headers,
-		HeaderFunc: cfg.HeaderFunc,
-		Timeout:    cfg.Timeout,
-		HTTPClient: cfg.HTTPClient,
-		Dialect:    Dialect(),
-	})
+	build := func(base string) (*openai.Provider, error) {
+		return openai.New(openai.Config{
+			Name:       cfg.Name,
+			BaseURL:    base,
+			APIKey:     cfg.APIKey,
+			Headers:    cfg.Headers,
+			HeaderFunc: cfg.HeaderFunc,
+			Timeout:    cfg.Timeout,
+			HTTPClient: cfg.HTTPClient,
+			Dialect:    Dialect(),
+		})
+	}
+	inner, err := build(cfg.BaseURL)
 	if err != nil {
 		return nil, err
 	}
-	return &Provider{inner: inner, cfg: cfg}, nil
+	beta, err := build(cfg.BetaBaseURL)
+	if err != nil {
+		return nil, err
+	}
+	hc := cfg.HTTPClient
+	if hc == nil {
+		hc = &http.Client{}
+	}
+	return &Provider{inner: inner, beta: beta, hc: hc, cfg: cfg}, nil
 }
 
 // Name implements llm.Provider.

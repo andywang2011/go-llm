@@ -184,10 +184,15 @@ func (p *Provider) toMessages(in []llm.Message) ([]sdk.ChatCompletionMessagePara
 			if text := m.Text(); text != "" {
 				a.Content.OfString = param.NewOpt(text)
 			}
+			fields := map[string]any{}
 			if d := p.cfg.Dialect; d.EchoReasoning && d.ReasoningField != "" {
 				if r := m.Reasoning(); r != "" {
-					a.SetExtraFields(map[string]any{d.ReasoningField: r})
+					fields[d.ReasoningField] = r
 				}
+			}
+			maps.Copy(fields, m.Extra)
+			if len(fields) > 0 {
+				a.SetExtraFields(fields)
 			}
 			for _, tc := range m.ToolCalls {
 				a.ToolCalls = append(a.ToolCalls, sdk.ChatCompletionMessageToolCallUnionParam{
