@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- `qwen`: batches from an uploaded file (`CreateBatchFromFile`, embedding batches, name, description and callback), `GetBatchInfo` and `ListBatches` with the output and error file ids, `ListFiles`, audio generation (`GenerateAudio`) and music (`GenerateMusic`).
+
 - `qwen`: native OCR (`OCR`, `OCRTask` constants), audio understanding (`UnderstandAudio`), multimodal embeddings (`EmbedMultimodal`), the SpeechSynthesizer endpoint for `qwen-audio-*` and `cosyvoice-*` speech models (format, rate, instruction, language hints), and `Path3D` for Tripo 3D tasks through `SubmitTask`. All Alibaba Cloud Model Studio references are removed: `IntlBaseURL`, `IntlNativeBaseURL`, `LegacyBaseURL` and `LegacyNativeBaseURL` are gone, and the API reference links point at platform.qianwenai.com.
 
 - `qwen`: Responses and Conversations APIs, custom voices (`CreateVoice`, `ListVoices`, `DeleteVoice`), generic async tasks (`SubmitTask`, `GetTask`, `WaitTask`, `CancelTask`, `ListTasks`) for every other DashScope task service, `Partial` messages, and `ChatOptions` for preserved thinking, prompt cache and translation options; the default hosts are now the Qwen AI platform (`PlatformBaseURL`, `PlatformNativeBaseURL`). Verified live against the platform: chat, thinking, streaming, tools, JSON schema, partial mode, qwen-mt, web search (streaming), embeddings, rerank, Qwen-Image, TTS, files, Responses, Conversations, voices, task list, video submit.

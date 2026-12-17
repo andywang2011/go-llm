@@ -93,3 +93,16 @@ func (p *Provider) AddConversationItems(ctx context.Context, id string, items []
 func (p *Provider) ListConversationItems(ctx context.Context, id string) (json.RawMessage, error) {
 	return p.compat(ctx, http.MethodGet, "/conversations/"+url.PathEscape(id)+"/items", "", nil, nil)
 }
+
+// compatJSON sends one request to the OpenAI-compatible root and decodes the
+// reply into out.
+func (p *Provider) compatJSON(ctx context.Context, method, path, model string, header http.Header, body, out any) error {
+	raw, err := p.call(ctx, method, p.cfg.BaseURL+path, model, header, body)
+	if err != nil {
+		return err
+	}
+	if err := json.Unmarshal(raw, out); err != nil {
+		return &llm.Error{Provider: p.Name(), Model: model, Message: "malformed response: " + err.Error()}
+	}
+	return nil
+}

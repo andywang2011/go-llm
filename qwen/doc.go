@@ -47,6 +47,21 @@
 // vision input, preserved thinking, prompt caching and qwen-mt translation
 // options. [Partial] builds a partial-mode (prefix continuation) message.
 //
+// # Batches and files
+//
+// CreateBatch, GetBatch, CancelBatch, BatchResults and the file methods come
+// from the shared OpenAI-compatible engine. [Provider.CreateBatchFromFile]
+// takes an uploaded JSONL file and also serves embedding batches,
+// [Provider.GetBatchInfo] and [Provider.ListBatches] return the output and
+// error file ids, and [Provider.ListFiles] lists uploads. Pass ds_name,
+// ds_description and the finish callback through [BatchFileReq].
+//
+// # Audio generation
+//
+// [Provider.GenerateAudio] (qwen-audio-3.1-tts-next: a text prompt with up to
+// three reference voices) and [Provider.GenerateMusic] (Fun-Music) return the
+// audio downloaded from the 24-hour result URL.
+//
 // # Other services
 //
 // [Provider.Responses] and [Provider.GetResponse] call the Responses API,

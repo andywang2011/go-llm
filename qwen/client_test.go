@@ -551,3 +551,72 @@ func TestQwenMediaEndpoints(t *testing.T) {
 		t.Fatalf("empty ocr: %v", err)
 	}
 }
+
+func TestBatchFilesAndAudioGeneration(t *testing.T) {
+	batch := map[string]any{"id": "batch_1", "object": "batch", "endpoint": "/v1/embeddings", "input_file_id": "file-in", "output_file_id": "file-out", "error_file_id": "file-err",
+		"status": "completed", "created_at": 1766000000, "request_counts": map[string]any{"total": 3, "completed": 2, "failed": 1},
+		"metadata": map[string]any{"ds_name": "nightly"}}
+	var f *fake
+	f = newFake(t, func(w http.ResponseWriter, r *http.Request) {
+		switch {
+		case r.Method == http.MethodPost && r.URL.Path == "/compatible-mode/v1/batches":
+			writeJSON(w, 200, batch)
+		case r.URL.Path == "/compatible-mode/v1/batches/batch_1":
+			writeJSON(w, 200, batch)
+		case r.URL.Path == "/compatible-mode/v1/batches":
+			writeJSON(w, 200, map[string]any{"object": "list", "data": []any{batch}, "has_more": true, "last_id": "batch_1"})
+		case r.URL.Path == "/compatible-mode/v1/files":
+			writeJSON(w, 200, map[string]any{"object": "list", "has_more": false, "data": []any{map[string]any{"id": "file-in", "bytes": 10, "created_at": 1766000000, "filename": "a.jsonl", "purpose": "batch", "status": "processed"}}})
+		case r.URL.Path == "/api/v1/services/audio/tts/SpeechSynthesizer", r.URL.Path == "/api/v1/services/audio/music/generation":
+			writeJSON(w, 200, map[string]any{"output": map[string]any{"audio": map[string]any{"url": f.URL + "/dl/a.wav", "duration": 3.5}, "extra_info": map[string]any{"lyrics": "la la"}}})
+		case r.URL.Path == "/dl/a.wav":
+			w.Header().Set("Content-Type", "audio/wav")
+			_, _ = w.Write([]byte("RIFFdata"))
+		default:
+			http.NotFound(w, r)
+		}
+	})
+	p := newProvider(t, f)
+	ctx := context.Background()
+	b, err := p.CreateBatchFromFile(ctx, qwen.BatchFileReq{InputFileID: "file-in", Endpoint: qwen.BatchEmbeddings, Window: 48 * time.Hour, Name: "nightly", CallbackURL: "https://x/cb"})
+	if err != nil || b.OutputFileID != "file-out" || b.ErrorFileID != "file-err" || b.Status != llm.BatchCompleted || b.Failed != 1 {
+		t.Fatalf("%v %+v", err, b)
+	}
+	body := f.all()[0].Body
+	meta := body["metadata"].(map[string]any)
+	if body["endpoint"] != "/v1/embeddings" || body["completion_window"] != "48h" || meta["ds_name"] != "nightly" || meta["ds_batch_finish_callback"] != "https://x/cb" {
+		t.Fatalf("body %v", body)
+	}
+	if _, err := p.CreateBatchFromFile(ctx, qwen.BatchFileReq{InputFileID: "x", Endpoint: "/v1/other"}); !errors.Is(err, llm.ErrInvalidRequest) {
+		t.Fatalf("endpoint: %v", err)
+	}
+	if g, err := p.GetBatchInfo(ctx, "batch_1"); err != nil || g.ID != "batch_1" {
+		t.Fatalf("%v %+v", err, g)
+	}
+	page, err := p.ListBatches(ctx, qwen.BatchListReq{Limit: 5, Name: "night", Statuses: []llm.BatchStatus{llm.BatchCompleted, llm.BatchFailed}, CreatedAfter: time.Date(2026, 12, 1, 0, 0, 0, 0, time.UTC)})
+	if err != nil || len(page.Batches) != 1 || !page.HasMore || page.LastID != "batch_1" {
+		t.Fatalf("%v %+v", err, page)
+	}
+	rq := f.all()[len(f.all())-1]
+	_ = rq
+	files, err := p.ListFiles(ctx, qwen.FileListReq{Purpose: llm.PurposeBatch, Limit: 10})
+	if err != nil || len(files.Files) != 1 || files.Files[0].Purpose != llm.PurposeBatch {
+		t.Fatalf("%v %+v", err, files)
+	}
+	ag, err := p.GenerateAudio(ctx, qwen.AudioGenReq{TextPrompt: "@voice1 says hi", References: []qwen.Reference{{URL: "https://x/v.wav"}, {Data: []byte("w")}}, Format: llm.AudioMP3, Rate: 1.5})
+	if err != nil || string(ag.Audio) != "RIFFdata" || ag.Duration != 3.5 {
+		t.Fatalf("%v %+v", err, ag)
+	}
+	in := f.all()[len(f.all())-2].Body
+	input := in["input"].(map[string]any)
+	if in["model"] != qwen.ModelAudioGen || input["text_prompt"] != "@voice1 says hi" || len(input["references"].([]any)) != 2 || input["format"] != "mp3" || input["rate"] != 1.5 {
+		t.Fatalf("audio body %v", in)
+	}
+	mu, err := p.GenerateMusic(ctx, qwen.MusicReq{Prompt: "jazz", Instrumental: true, Gender: qwen.GenderMale})
+	if err != nil || mu.Lyrics != "la la" {
+		t.Fatalf("%v %+v", err, mu)
+	}
+	if _, err := p.GenerateMusic(ctx, qwen.MusicReq{}); !errors.Is(err, llm.ErrInvalidRequest) {
+		t.Fatalf("empty music: %v", err)
+	}
+}
