@@ -3,6 +3,8 @@ package deepseek
 import (
 	"bytes"
 	"context"
+	"encoding/json"
+	"fmt"
 	"io"
 	"mime/multipart"
 	"net/http"
@@ -154,6 +156,9 @@ func (p *Provider) OCR(ctx context.Context, req OCRReq) (*OCRResult, error) {
 	if len(req.Data) == 0 || req.Filename == "" {
 		return nil, llm.InvalidRequest("deepseek: OCRReq.Filename and Data are required")
 	}
+	if len(req.Data) > 100<<20 {
+		return nil, llm.InvalidRequest("deepseek: OCR files are limited to 100 MiB")
+	}
 	purpose := req.Purpose
 	if purpose == "" {
 		purpose = PurposeTextRecognition
@@ -171,9 +176,42 @@ func (p *Provider) OCR(ctx context.Context, req OCRReq) (*OCRResult, error) {
 	if err != nil {
 		return nil, err
 	}
+	// Once recognition has started the status is already 200, so a failure
+	// arrives as an error object in the body (after keep-alive newlines).
+	var failed struct {
+		Error *struct {
+			Message string `json:"message"`
+			Type    string `json:"type"`
+			Code    any    `json:"code"`
+		} `json:"error"`
+	}
+	if json.Unmarshal(raw, &failed) == nil && failed.Error != nil {
+		code := ""
+		if failed.Error.Code != nil {
+			code = fmt.Sprint(failed.Error.Code)
+		}
+		return nil, &llm.Error{Provider: p.Name(), StatusCode: statusForType(failed.Error.Type), Code: code,
+			Type: failed.Error.Type, Message: failed.Error.Message}
+	}
 	var out OCRResult
 	if err := decode(raw, &out); err != nil {
 		return nil, err
 	}
 	return &out, nil
+}
+
+// statusForType maps the error type of an in-body error to an HTTP status so
+// llm.Error classification (retry, sentinel errors) works.
+func statusForType(t string) int {
+	switch t {
+	case "gateway_timeout_error":
+		return http.StatusGatewayTimeout
+	case "invalid_request_error":
+		return http.StatusBadRequest
+	case "rate_limit_error":
+		return http.StatusTooManyRequests
+	case "authentication_error":
+		return http.StatusUnauthorized
+	}
+	return http.StatusInternalServerError
 }

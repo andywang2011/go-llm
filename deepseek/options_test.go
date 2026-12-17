@@ -33,8 +33,7 @@ func TestChatOptionsWireFormat(t *testing.T) {
 	req := llm.ChatReq{Model: "deepseek-v4-flash", Messages: []llm.Message{llm.User("hi")}, User: "u-1",
 		Tools:     []llm.Tool{{Name: "lookup", Description: "d", Parameters: map[string]any{"type": "object"}}},
 		Reasoning: &llm.Reasoning{Effort: "xhigh"}}
-	deepseek.ChatOptions{Thinking: &off, Logprobs: true, TopLogprobs: 3, SafetyHigh: true, Title: true,
-		WebSearch: true, ReadURL: true}.Apply(&req)
+	deepseek.ChatOptions{Thinking: &off, Logprobs: true, TopLogprobs: 3, SafetyHigh: true, Title: true}.Apply(&req)
 	if _, err := c.Chat(context.Background(), req); err != nil {
 		t.Fatal(err)
 	}
@@ -47,12 +46,20 @@ func TestChatOptionsWireFormat(t *testing.T) {
 		b["user_id"] != "u-1" || b["user"] != nil || b["go-llm.deepseek.web_tools"] != nil {
 		t.Fatalf("body %v", b)
 	}
+	// web tools cannot be combined with safety_check or title: own request
+	req2 := llm.ChatReq{Model: "deepseek-v4-flash", Messages: []llm.Message{llm.User("hi")},
+		Tools: []llm.Tool{{Name: "lookup", Description: "d", Parameters: map[string]any{"type": "object"}}}}
+	deepseek.ChatOptions{WebSearch: true, ReadURL: true}.Apply(&req2)
+	if _, err := c.Chat(context.Background(), req2); err != nil {
+		t.Fatal(err)
+	}
+	b = f.body(1)
 	tools := b["tools"].([]any)
 	if len(tools) != 3 || tools[0].(map[string]any)["function"].(map[string]any)["name"] != "lookup" ||
 		tools[1].(map[string]any)["type"] != "deepseek_web_search" || tools[2].(map[string]any)["type"] != "deepseek_read_url" {
 		t.Fatalf("tools %v", tools)
 	}
-	if req.Extra["thinking"] == nil || len(req.Tools) != 1 {
+	if req.Extra["thinking"] == nil || len(req2.Tools) != 1 {
 		t.Fatalf("caller request must keep its tools: %v", req.Tools)
 	}
 }

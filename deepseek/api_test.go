@@ -284,3 +284,85 @@ func TestMessagesAndResponsesRaw(t *testing.T) {
 		t.Fatal("a non-object body must fail")
 	}
 }
+
+func TestLatestReminderRoleAndWebToolRules(t *testing.T) {
+	f := newFake(t, okChat)
+	c := newClient(t, f)
+	ctx := context.Background()
+	day := time.Date(2026, 11, 11, 0, 0, 0, 0, time.UTC)
+	_, err := c.Chat(ctx, llm.ChatReq{Model: "deepseek-flash", Messages: []llm.Message{
+		deepseek.LatestReminder(day, "Wednesday", "Singapore", "Web", "English"), llm.User("What's new today?")}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	m := f.body(0)["messages"].([]any)[0].(map[string]any)
+	if m["role"] != "latest_reminder" || m["content"] != "2026-11-11,Wednesday,Singapore,Web,English" {
+		t.Fatalf("reminder %v", m)
+	}
+	if got := deepseek.LatestReminder(day, "", "", "App", "English").Text(); got != "2026-11-11,Wednesday,,App,English" {
+		t.Fatalf("default weekday %q", got)
+	}
+	// an unknown role is still rejected by the provider
+	_, err = c.Chat(ctx, llm.ChatReq{Model: "deepseek-flash", Messages: []llm.Message{{Role: "wizard", Parts: []llm.Part{llm.Text("x")}}}})
+	if !errors.Is(err, llm.ErrInvalidRequest) {
+		t.Fatalf("unknown role: %v", err)
+	}
+	req := llm.ChatReq{Model: "deepseek-flash", Messages: []llm.Message{llm.User("x")}}
+	deepseek.ChatOptions{WebSearch: true, Title: true}.Apply(&req)
+	if _, err := c.Chat(ctx, req); !errors.Is(err, llm.ErrInvalidRequest) {
+		t.Fatalf("web tools with title: %v", err)
+	}
+	if len(f.paths) != 1 {
+		t.Fatalf("rejected requests must not reach the network: %v", f.paths)
+	}
+}
+
+func TestOCRErrorInsideOKBodyAndLimits(t *testing.T) {
+	f := newFake(t, func(w http.ResponseWriter, _ *http.Request) {
+		jsonReply(w, "\n\n"+`{"error":{"message":"Failed to recognize the file: the document has more than 1000 pages","type":"invalid_request_error","param":null,"code":"invalid_request_error"}}`)
+	})
+	p := newProvider(t, f)
+	_, err := p.OCR(context.Background(), deepseek.OCRReq{Filename: "d.pdf", Data: []byte("x")})
+	var le *llm.Error
+	if !errors.As(err, &le) || le.StatusCode != 400 || !errors.Is(err, llm.ErrInvalidRequest) || !strings.Contains(le.Message, "1000 pages") {
+		t.Fatalf("ocr error %v", err)
+	}
+	long := strings.Repeat("a", 10001)
+	if _, err := p.Speech(context.Background(), llm.SpeechReq{Text: long}); !errors.Is(err, llm.ErrInvalidRequest) {
+		t.Fatalf("long text: %v", err)
+	}
+	if _, err := p.Transcribe(context.Background(), llm.TranscribeReq{Audio: make([]byte, 9<<20)}); !errors.Is(err, llm.ErrInvalidRequest) {
+		t.Fatalf("big audio: %v", err)
+	}
+	if len(f.paths) != 1 {
+		t.Fatalf("only the OCR call may reach the network: %v", f.paths)
+	}
+}
+
+func TestRawStreamErrorAndTextHelpers(t *testing.T) {
+	f := newFake(t, func(w http.ResponseWriter, _ *http.Request) {
+		w.Header().Set("Content-Type", "text/event-stream")
+		fmt.Fprint(w, "event: message_start\ndata: {\"type\":\"message_start\"}\n\n")
+		fmt.Fprint(w, "event: error\ndata: {\"type\":\"error\",\"error\":{\"type\":\"overloaded_error\",\"message\":\"busy\"}}\n\n")
+		fmt.Fprint(w, "event: message_stop\ndata: {\"type\":\"message_stop\"}\n\n")
+	})
+	var seen []string
+	var gotErr error
+	for ev, err := range newProvider(t, f).MessagesStream(context.Background(), map[string]any{"model": "m"}, nil) {
+		if err != nil {
+			gotErr = err
+			break
+		}
+		seen = append(seen, ev.Event)
+	}
+	var le *llm.Error
+	if !errors.As(gotErr, &le) || le.Message != "busy" || le.Type != "overloaded_error" || len(seen) != 1 {
+		t.Fatalf("stream error %v %v", gotErr, seen)
+	}
+	if got := deepseek.OutputText(json.RawMessage(`{"output":[{"type":"reasoning","content":[{"type":"reasoning_text","text":"hm"}]},{"type":"message","content":[{"type":"output_text","text":"Hi "},{"type":"output_text","text":"there"}]}]}`)); got != "Hi there" {
+		t.Fatalf("OutputText %q", got)
+	}
+	if got := deepseek.MessageText(json.RawMessage(`{"content":[{"type":"thinking","thinking":"x"},{"type":"text","text":"Hello!"}]}`)); got != "Hello!" {
+		t.Fatalf("MessageText %q", got)
+	}
+}

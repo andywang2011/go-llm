@@ -6,6 +6,9 @@ import (
 	"fmt"
 	"iter"
 	"net/http"
+	"strings"
+
+	llm "github.com/andywang2011/go-llm"
 )
 
 // The Messages (Anthropic style) and Responses (OpenAI style) endpoints are
@@ -71,7 +74,10 @@ func (p *Provider) rawStream(ctx context.Context, root, path string, body any, h
 			return
 		}
 		for ev, err := range readSSE(resp.Body) {
-			if !yield(ev, err) {
+			if err == nil {
+				err = p.streamError(model, ev)
+			}
+			if !yield(ev, err) || err != nil {
 				return
 			}
 		}
@@ -93,4 +99,76 @@ func rawBody(body any, stream bool) (map[string]any, string, error) {
 	}
 	model, _ := m["model"].(string)
 	return m, model, nil
+}
+
+// streamError turns an "error" event, or a nameless frame with a top-level
+// "error" object (a start timeout), into *llm.Error.
+func (p *Provider) streamError(model string, ev *SSEEvent) error {
+	if ev.Event != "error" && ev.Event != "" {
+		return nil
+	}
+	var e struct {
+		Error *struct {
+			Message string `json:"message"`
+			Type    string `json:"type"`
+			Code    any    `json:"code"`
+		} `json:"error"`
+	}
+	if json.Unmarshal(ev.Data, &e) != nil || e.Error == nil {
+		return nil
+	}
+	code := ""
+	if e.Error.Code != nil {
+		code = fmt.Sprint(e.Error.Code)
+	}
+	return &llm.Error{Provider: p.Name(), Model: model, Code: code, Type: e.Error.Type, Message: e.Error.Message}
+}
+
+// OutputText returns the answer text of a Responses reply: the output_text
+// parts of its message items.
+func OutputText(raw json.RawMessage) string {
+	var r struct {
+		Output []struct {
+			Type    string `json:"type"`
+			Content []struct {
+				Type string `json:"type"`
+				Text string `json:"text"`
+			} `json:"content"`
+		} `json:"output"`
+	}
+	if json.Unmarshal(raw, &r) != nil {
+		return ""
+	}
+	var b strings.Builder
+	for _, it := range r.Output {
+		if it.Type != "message" {
+			continue
+		}
+		for _, c := range it.Content {
+			if c.Type == "output_text" {
+				b.WriteString(c.Text)
+			}
+		}
+	}
+	return b.String()
+}
+
+// MessageText returns the text blocks of a Messages reply.
+func MessageText(raw json.RawMessage) string {
+	var r struct {
+		Content []struct {
+			Type string `json:"type"`
+			Text string `json:"text"`
+		} `json:"content"`
+	}
+	if json.Unmarshal(raw, &r) != nil {
+		return ""
+	}
+	var b strings.Builder
+	for _, c := range r.Content {
+		if c.Type == "text" {
+			b.WriteString(c.Text)
+		}
+	}
+	return b.String()
 }

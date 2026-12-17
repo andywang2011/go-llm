@@ -21,6 +21,9 @@ const (
 	RoleTool      Role = "tool"
 )
 
+// Other Role values are vendor-defined roles. Providers that do not know a
+// role return an invalid-request error.
+
 // PartType is the kind of a [Part].
 type PartType string
 
@@ -400,8 +403,11 @@ func validateChat(req *ChatReq) error {
 			if m.ToolCallID == "" {
 				return InvalidRequest("Messages[%d]: tool message needs ToolCallID", i)
 			}
+		case "":
+			return InvalidRequest("Messages[%d]: role is empty", i)
 		default:
-			return InvalidRequest("Messages[%d]: unknown role %q", i, m.Role)
+			// A vendor-defined role (DeepSeek's "latest_reminder"): the
+			// provider accepts it or rejects it with InvalidRequest.
 		}
 	}
 	if req.ToolChoice.Mode == "tool" && req.ToolChoice.Name == "" {

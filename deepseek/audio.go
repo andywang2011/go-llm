@@ -7,6 +7,7 @@ import (
 	"mime/multipart"
 	"net/http"
 	"strings"
+	"unicode"
 
 	llm "github.com/andywang2011/go-llm"
 )
@@ -22,6 +23,9 @@ const (
 func (p *Provider) speechBody(req llm.SpeechReq, format string) (map[string]any, string, error) {
 	if strings.TrimSpace(req.Text) == "" {
 		return nil, "", llm.InvalidRequest("deepseek: SpeechReq.Text is required")
+	}
+	if n := billableChars(req.Text); n > 10000 {
+		return nil, "", llm.InvalidRequest("deepseek: speech text is %d billable characters; the limit is 10000 (a Han character counts 2)", n)
 	}
 	format = strings.ToLower(format)
 	switch format {
@@ -87,6 +91,9 @@ func (p *Provider) Transcribe(ctx context.Context, req llm.TranscribeReq) (*llm.
 		}
 		return nil, llm.InvalidRequest("deepseek: TranscribeReq.Audio is required")
 	}
+	if len(req.Audio) > 8<<20 {
+		return nil, llm.InvalidRequest("deepseek: audio is limited to 8 MiB and 120 seconds")
+	}
 	if req.Timestamps {
 		return nil, llm.Unsupported(p.Name(), "transcription timestamps")
 	}
@@ -109,4 +116,18 @@ func (p *Provider) Transcribe(ctx context.Context, req llm.TranscribeReq) (*llm.
 		return nil, err
 	}
 	return &llm.TranscribeResp{Model: req.Model, Provider: p.Name(), Text: out.Text, Duration: float64(out.DurationMS) / 1000}, nil
+}
+
+// billableChars counts characters the way DeepSeek bills them: a CJK
+// character is 2, everything else 1.
+func billableChars(s string) int {
+	n := 0
+	for _, r := range s {
+		if unicode.Is(unicode.Han, r) || unicode.Is(unicode.Hiragana, r) || unicode.Is(unicode.Katakana, r) || unicode.Is(unicode.Hangul, r) {
+			n += 2
+		} else {
+			n++
+		}
+	}
+	return n
 }

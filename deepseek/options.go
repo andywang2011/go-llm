@@ -2,6 +2,8 @@ package deepseek
 
 import (
 	"maps"
+	"strings"
+	"time"
 
 	llm "github.com/andywang2011/go-llm"
 )
@@ -103,6 +105,26 @@ func PrefixWithReasoning(text, reasoning string) llm.Message {
 	m := Prefix(text)
 	m.Parts = append([]llm.Part{{Type: llm.PartReasoning, Text: reasoning}}, m.Parts...)
 	return m
+}
+
+// RoleLatestReminder is DeepSeek's per-turn context message.
+const RoleLatestReminder llm.Role = "latest_reminder"
+
+// LatestReminder builds the message that tells the model the date, place,
+// platform and language of a turn, as the DeepSeek web app does. Put it
+// immediately before the user message it belongs to, and keep earlier turns'
+// reminders in the history (dropping them lowers cache hits). It works in
+// chat and in the Messages API, not in Responses.
+//
+// weekday is written in the language of the conversation ("Monday"); empty
+// means the English name of date. location may be empty. platform is "App"
+// or "Web". language is the language's own name ("English").
+func LatestReminder(date time.Time, weekday, location, platform, language string) llm.Message {
+	if weekday == "" {
+		weekday = date.Weekday().String()
+	}
+	text := strings.Join([]string{date.Format("2006-01-02"), weekday, location, platform, language}, ",")
+	return llm.Message{Role: RoleLatestReminder, Parts: []llm.Part{llm.Text(text)}}
 }
 
 // mergeTools turns ChatReq.Tools plus the requested web tools into one

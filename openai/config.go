@@ -69,6 +69,9 @@ type Dialect struct {
 	// carrying the schema (llm.SchemaInstruction) is put first. It also
 	// satisfies vendors that require the word "json" in the prompt.
 	JSONObjectOnly bool
+	// ExtraRoles are vendor-defined message roles sent as {"role", "content"}
+	// with the message text (DeepSeek's "latest_reminder").
+	ExtraRoles []llm.Role
 	// EchoReasoning sends the reasoning text of earlier assistant turns back
 	// in ReasoningField. DeepSeek requires it in thinking mode with tools.
 	EchoReasoning bool

@@ -63,6 +63,9 @@ func (p *Provider) route(req llm.ChatReq) (*openai.Provider, llm.ChatReq, error)
 	}
 	if web, ok := extra[webToolsKey].([]string); ok {
 		delete(extra, webToolsKey)
+		if extra["safety_check"] != nil || extra["title"] != nil {
+			return nil, req, llm.InvalidRequest("deepseek: web search and link reading cannot be combined with SafetyHigh or Title")
+		}
 		if err := mergeTools(&req, web); err != nil {
 			return nil, req, err
 		}

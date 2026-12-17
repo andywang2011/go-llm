@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"iter"
 	"maps"
+	"slices"
 	"strings"
 
 	llm "github.com/andywang2011/go-llm"
@@ -206,7 +207,11 @@ func (p *Provider) toMessages(in []llm.Message) ([]sdk.ChatCompletionMessagePara
 		case llm.RoleTool:
 			out = append(out, sdk.ToolMessage(m.Text(), m.ToolCallID))
 		default:
-			return nil, llm.InvalidRequest("Messages[%d]: unknown role %q", i, m.Role)
+			if !slices.Contains(p.cfg.Dialect.ExtraRoles, m.Role) {
+				return nil, llm.InvalidRequest("Messages[%d]: unknown role %q", i, m.Role)
+			}
+			out = append(out, param.Override[sdk.ChatCompletionMessageParamUnion](
+				map[string]any{"role": string(m.Role), "content": m.Text()}))
 		}
 	}
 	return out, nil

@@ -56,7 +56,9 @@
 // recognition tools. Voices are VoiceStella and VoiceTide, formats wav and
 // pcm (24 kHz, 16-bit, mono); SpeechStream returns the audio while it is
 // synthesized. Transcribe takes 16-bit PCM WAV or Ogg Opus bytes and returns
-// text and duration, without timestamps. The Model field only routes the call.
+// text and duration, without timestamps. Limits are checked before sending:
+// speech text up to 10000 billable characters (a CJK character counts 2),
+// audio up to 8 MiB (and 120 seconds). The Model field only routes the call.
 //
 // # Tools and raw endpoints
 //
@@ -64,14 +66,24 @@
 // MessagesStream, Responses and ResponsesStream call the Anthropic-style
 // and OpenAI Responses endpoints with a body you build (map, struct or
 // json.RawMessage) and return raw JSON or SSE events, because their content
-// blocks and items do not map onto llm.ChatReq. None of the provider methods
-// outside the llm interfaces are retried.
+// blocks and items do not map onto llm.ChatReq. OutputText and MessageText
+// read the answer text of their replies; "error" events in a stream become
+// *llm.Error. OCR failures that DeepSeek reports inside a 200 reply also
+// become *llm.Error. None of the provider methods outside the llm interfaces
+// are retried. Files uploaded with UploadFile are referenced in Responses as
+// {"type": "input_file", "file_id": id} and in Messages as a document block
+// with the header "anthropic-beta: files-api-2025-04-14".
+//
+// LatestReminder builds the per-turn date, place, platform and language
+// message (role latest_reminder) for chat and Messages.
 //
 // # Not covered
 //
-// The websocket variant of text-to-speech, the Anthropic-style Files API
-// (the same files are available through UploadFile), the latest_reminder
-// role, and echoing server_tool_calls back on a later chat turn. Streamed
+// The websocket variant of text-to-speech (it needs a WebSocket library), the
+// Anthropic-style Files API (the same files are available through
+// UploadFile), and echoing server_tool_calls back on a later chat turn. Web
+// search and link reading cannot be combined with SafetyHigh or Title; the
+// provider rejects that before sending. Streamed
 // chat chunks carry text, reasoning, tool calls and usage only: logprobs,
 // title and annotations need a non-streaming call.
 //
