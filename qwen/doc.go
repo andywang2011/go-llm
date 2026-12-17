@@ -31,6 +31,25 @@
 // where Extra["function"] names the edit function and Inputs and Mask must be
 // URLs. Other Extra keys are sent as parameters.
 //
+// Models named qwen-image* (Qwen-Image text to image and editing) use the
+// synchronous multimodal endpoint instead: GenerateImage returns the URLs at
+// once, editing takes one to three Inputs and no Mask, and SubmitImage returns
+// llm.ErrUnsupported for them.
+//
+// # Video
+//
+// [Provider.CreateVideo], [Provider.GetVideo] and [Provider.WaitVideo] drive
+// the Wan 2.7 video models: text to video, first frame, first and last frame,
+// clip continuation, reference to video and video editing, selected by the
+// model and the [VideoMedia] types. Video URLs expire after about 24 hours.
+//
+// # Chat options
+//
+// [ChatOptions] sets web search, top_k, repetition penalty and high-resolution
+// vision input. The Responses API, the Anthropic-compatible endpoint, the
+// realtime WebSocket, OCR tasks and the DashScope-native embedding and rerank
+// variants are not wrapped.
+//
 // # Audio
 //
 // Speech uses the native Qwen-TTS API (qwen3-tts-flash) and downloads the
@@ -54,4 +73,7 @@
 //   - Base URLs: https://www.alibabacloud.com/help/en/model-studio/base-url
 //   - Rerank: https://www.alibabacloud.com/help/en/model-studio/text-rerank-api
 //   - Qwen-TTS: https://www.alibabacloud.com/help/en/model-studio/qwen-tts
+//   - Qwen-Image: https://www.alibabacloud.com/help/en/model-studio/qwen-image-api
+//   - Qwen-Image edit: https://www.alibabacloud.com/help/en/model-studio/qwen-image-edit-api
+//   - Video: https://www.alibabacloud.com/help/en/model-studio/text-to-video-api-reference
 package qwen

@@ -26,6 +26,9 @@ const (
 // GenerateImage implements llm.ImageProvider: submit, then poll until the
 // task finishes or ctx ends. Images are returned as URLs.
 func (p *Provider) GenerateImage(ctx context.Context, req llm.ImageReq) (*llm.ImageResp, error) {
+	if isQwenImage(req.Model) {
+		return p.generateQwenImage(ctx, req)
+	}
 	task, err := p.SubmitImage(ctx, req)
 	if err != nil {
 		return nil, err
@@ -57,6 +60,9 @@ func (p *Provider) GenerateImage(ctx context.Context, req llm.ImageReq) (*llm.Im
 
 // SubmitImage implements llm.ImageTaskProvider.
 func (p *Provider) SubmitImage(ctx context.Context, req llm.ImageReq) (*llm.ImageTask, error) {
+	if isQwenImage(req.Model) {
+		return nil, llm.Unsupported(p.Name(), req.Model+" is synchronous: use GenerateImage")
+	}
 	input := map[string]any{"prompt": req.Prompt}
 	if req.NegativePrompt != "" {
 		input["negative_prompt"] = req.NegativePrompt
@@ -122,6 +128,7 @@ type taskResp struct {
 		SubmitTime string `json:"submit_time"`
 		Code       string `json:"code"`
 		Message    string `json:"message"`
+		VideoURL   string `json:"video_url"`
 		Results    []struct {
 			URL           string `json:"url"`
 			OrigPrompt    string `json:"orig_prompt"`

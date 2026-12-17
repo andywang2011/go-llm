@@ -342,3 +342,96 @@ func TestRerank(t *testing.T) {
 		t.Fatal("over-limit request reached the network")
 	}
 }
+
+func TestQwenImageSyncAndEdit(t *testing.T) {
+	f := newFake(t, func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path != "/api/v1/services/aigc/multimodal-generation/generation" {
+			http.NotFound(w, r)
+			return
+		}
+		writeJSON(w, 200, map[string]any{"output": map[string]any{"choices": []any{map[string]any{"message": map[string]any{
+			"content": []any{map[string]any{"image": "https://oss/q.png"}}}}}}})
+	})
+	c := newClient(t, f)
+	resp, err := c.GenerateImage(context.Background(), llm.ImageReq{Model: "qwen-image-2.0", Prompt: "a cat", Size: "1024x1024", N: 1})
+	if err != nil || len(resp.Images) != 1 || resp.Images[0].URL != "https://oss/q.png" {
+		t.Fatalf("%v %+v", err, resp)
+	}
+	b := f.all()[0].Body
+	msg := b["input"].(map[string]any)["messages"].([]any)[0].(map[string]any)["content"].([]any)
+	if len(msg) != 1 || msg[0].(map[string]any)["text"] != "a cat" || b["parameters"].(map[string]any)["size"] != "1024*1024" ||
+		f.all()[0].Header.Get("X-Dashscope-Async") != "" {
+		t.Fatalf("body %v", b)
+	}
+	_, err = c.GenerateImage(context.Background(), llm.ImageReq{Model: "qwen-image-2.0", Prompt: "make it blue",
+		Inputs: []llm.ImageInput{{URL: "https://x/1.png"}, {Data: []byte("png"), MIMEType: "image/png"}}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	msg = f.all()[1].Body["input"].(map[string]any)["messages"].([]any)[0].(map[string]any)["content"].([]any)
+	if len(msg) != 3 || msg[0].(map[string]any)["image"] != "https://x/1.png" ||
+		!strings.HasPrefix(msg[1].(map[string]any)["image"].(string), "data:image/png;base64,") || msg[2].(map[string]any)["text"] != "make it blue" {
+		t.Fatalf("edit content %v", msg)
+	}
+	if _, err := c.GenerateImage(context.Background(), llm.ImageReq{Model: "qwen-image-2.0", Prompt: "x", Mask: &llm.ImageInput{URL: "u"}}); !errors.Is(err, llm.ErrInvalidRequest) {
+		t.Fatalf("mask: %v", err)
+	}
+}
+
+func newProvider(t *testing.T, f *fake) *qwen.Provider {
+	t.Helper()
+	p, err := qwen.New(qwen.Config{APIKey: "k", BaseURL: f.URL + "/compatible-mode/v1", NativeBaseURL: f.URL + "/api/v1",
+		HTTPClient: f.Client(), ImagePollInterval: time.Millisecond})
+	if err != nil {
+		t.Fatal(err)
+	}
+	return p
+}
+
+func TestVideoLifecycle(t *testing.T) {
+	var polls atomic.Int32
+	f := newFake(t, func(w http.ResponseWriter, r *http.Request) {
+		switch {
+		case r.Method == http.MethodPost && r.URL.Path == "/api/v1/services/aigc/video-generation/video-synthesis":
+			writeJSON(w, 200, map[string]any{"output": map[string]any{"task_id": "v-1", "task_status": "PENDING"}})
+		case r.URL.Path == "/api/v1/tasks/v-1":
+			if polls.Add(1) < 2 {
+				writeJSON(w, 200, map[string]any{"output": map[string]any{"task_id": "v-1", "task_status": "RUNNING"}})
+				return
+			}
+			writeJSON(w, 200, map[string]any{"output": map[string]any{"task_id": "v-1", "task_status": "SUCCEEDED", "video_url": "https://oss/v.mp4"}})
+		default:
+			http.NotFound(w, r)
+		}
+	})
+	p := newProvider(t, f)
+	yes := true
+	task, err := p.CreateVideo(context.Background(), qwen.VideoReq{Model: "wan2.7-i2v", Prompt: "waves", Resolution: qwen.Resolution720P, Duration: 5, Watermark: &yes,
+		Media: []qwen.VideoMedia{{Type: qwen.MediaFirstFrame, URL: "https://x/a.png"}, {Type: qwen.MediaLastFrame, URL: "https://x/b.png"}}})
+	if err != nil || task.ID != "v-1" || task.Status != llm.TaskPending {
+		t.Fatalf("%v %+v", err, task)
+	}
+	r := f.all()[0]
+	media := r.Body["input"].(map[string]any)["media"].([]any)
+	params := r.Body["parameters"].(map[string]any)
+	if r.Header.Get("X-Dashscope-Async") != "enable" || len(media) != 2 || media[1].(map[string]any)["type"] != "last_frame" ||
+		params["resolution"] != "720P" || params["duration"] != float64(5) || params["watermark"] != true {
+		t.Fatalf("request %v %v", r.Header, r.Body)
+	}
+	done, err := p.WaitVideo(context.Background(), "wan2.7-i2v", task.ID)
+	if err != nil || done.Status != llm.TaskSucceeded || done.VideoURL != "https://oss/v.mp4" {
+		t.Fatalf("%v %+v", err, done)
+	}
+	if _, err := p.CreateVideo(context.Background(), qwen.VideoReq{Model: "wan2.7-t2v"}); !errors.Is(err, llm.ErrInvalidRequest) {
+		t.Fatalf("empty: %v", err)
+	}
+}
+
+func TestChatOptions(t *testing.T) {
+	req := llm.ChatReq{Extra: map[string]any{"keep": 1}}
+	qwen.ChatOptions{EnableSearch: true, SearchStrategy: qwen.SearchAgent, TopK: 20, HighResolutionImages: true}.Apply(&req)
+	if req.Extra["keep"] != 1 || req.Extra["enable_search"] != true || req.Extra["top_k"] != 20 || req.Extra["vl_high_resolution_images"] != true ||
+		req.Extra["search_options"].(map[string]any)["search_strategy"] != "agent" {
+		t.Fatalf("%v", req.Extra)
+	}
+}
