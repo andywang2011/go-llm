@@ -33,7 +33,7 @@ func TestChatOptionsWireFormat(t *testing.T) {
 	req := llm.ChatReq{Model: "deepseek-flash", Messages: []llm.Message{llm.User("hi")}, User: "u-1",
 		Tools:     []llm.Tool{{Name: "lookup", Description: "d", Parameters: map[string]any{"type": "object"}}},
 		Reasoning: &llm.Reasoning{Effort: "xhigh"}}
-	deepseek.ChatOptions{Thinking: &off, Logprobs: true, TopLogprobs: 3, SafetyHigh: true, Title: true}.Apply(&req)
+	deepseek.ChatOptions{Thinking: &off, SafetyHigh: true, Title: true}.Apply(&req)
 	if _, err := c.Chat(context.Background(), req); err != nil {
 		t.Fatal(err)
 	}
@@ -41,7 +41,7 @@ func TestChatOptionsWireFormat(t *testing.T) {
 	if f.paths[0] != "/chat/completions" {
 		t.Fatalf("path %s", f.paths[0])
 	}
-	if b["thinking"].(map[string]any)["type"] != "disabled" || b["logprobs"] != true || b["top_logprobs"] != float64(3) ||
+	if b["thinking"].(map[string]any)["type"] != "disabled" || b["logprobs"] != nil ||
 		b["safety_check"].(map[string]any)["level"] != "high" || b["title"].(map[string]any)["enabled"] != true ||
 		b["user_id"] != "u-1" || b["user"] != nil || b["go-llm.deepseek.web_tools"] != nil {
 		t.Fatalf("body %v", b)
@@ -219,5 +219,17 @@ func TestLogprobsExcludesOtherExtensions(t *testing.T) {
 	deepseek.ChatOptions{Logprobs: true, Title: true}.Apply(&req)
 	if _, err := c.Chat(context.Background(), req); !errors.Is(err, llm.ErrInvalidRequest) {
 		t.Fatalf("got %v", err)
+	}
+}
+
+func TestLogprobsWireFormat(t *testing.T) {
+	f := newFake(t, okChat)
+	req := llm.ChatReq{Model: "deepseek-flash", Messages: []llm.Message{llm.User("hi")}}
+	deepseek.ChatOptions{Logprobs: true, TopLogprobs: 3}.Apply(&req)
+	if _, err := newClient(t, f).Chat(context.Background(), req); err != nil {
+		t.Fatal(err)
+	}
+	if b := f.body(0); b["logprobs"] != true || b["top_logprobs"] != float64(3) {
+		t.Fatalf("body %v", b)
 	}
 }
