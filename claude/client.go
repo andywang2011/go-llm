@@ -19,6 +19,7 @@ type Provider struct {
 	messages sdk.MessageService
 	batches  sdk.MessageBatchService
 	files    sdk.FileService
+	models   sdk.ModelService
 }
 
 var (
@@ -56,6 +57,7 @@ func New(cfg Config) (*Provider, error) {
 		messages: sdk.NewMessageService(opts...),
 		batches:  sdk.NewMessageBatchService(opts...),
 		files:    sdk.NewFileService(opts...),
+		models:   sdk.NewModelService(opts...),
 	}, nil
 }
 
@@ -71,6 +73,7 @@ type SDKServices struct {
 	Messages sdk.MessageService
 	Batches  sdk.MessageBatchService
 	Files    sdk.FileService
+	Models   sdk.ModelService
 }
 
 // SDK returns the underlying anthropic-sdk-go services, already configured
@@ -78,7 +81,7 @@ type SDKServices struct {
 // ([Config.HeaderFunc]) are not applied automatically: pass
 // [Provider.RequestOptions]. The returned value is a copy.
 func (p *Provider) SDK() *SDKServices {
-	return &SDKServices{Messages: p.messages, Batches: p.batches, Files: p.files}
+	return &SDKServices{Messages: p.messages, Batches: p.batches, Files: p.files, Models: p.models}
 }
 
 // RequestOptions returns the per-call options the provider itself uses for

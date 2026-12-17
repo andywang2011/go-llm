@@ -119,6 +119,9 @@ func (p *Provider) body(req llm.ChatReq) (map[string]any, error) {
 	if err != nil {
 		return nil, err
 	}
+	if req.Extra[citationsKey] == true {
+		enableCitations(msgs)
+	}
 	b["messages"] = msgs
 
 	if rf := req.ResponseFormat; rf != nil {
@@ -137,23 +140,24 @@ func (p *Provider) body(req llm.ChatReq) (map[string]any, error) {
 			if err != nil {
 				return nil, llm.InvalidRequest("response format: %v", err)
 			}
-			system = append(system, instr)
+			system = append(system, map[string]any{"type": "text", "text": instr})
 		case "text", "":
 		default:
 			return nil, llm.InvalidRequest("unknown response format %q", rf.Type)
 		}
 	}
 	if len(system) > 0 {
-		blocks := make([]any, len(system))
-		for i, s := range system {
-			blocks[i] = map[string]any{"type": "text", "text": s}
-		}
-		b["system"] = blocks
+		b["system"] = system
 	}
 
 	tools, err := toTools(req.Tools)
 	if err != nil {
 		return nil, err
+	}
+	if st, ok := req.Extra[serverToolsKey].([]ServerTool); ok {
+		for _, t := range st {
+			tools = append(tools, t.wire())
+		}
 	}
 	if len(tools) > 0 {
 		b["tools"] = tools
@@ -197,6 +201,8 @@ func (p *Provider) body(req llm.ChatReq) (map[string]any, error) {
 		}
 	}
 	maps.Copy(b, req.Extra)
+	delete(b, serverToolsKey)
+	delete(b, citationsKey)
 	return b, nil
 }
 
@@ -262,7 +268,7 @@ func toTools(in []llm.Tool) ([]any, error) {
 
 // toMessages returns the system texts and the conversation. Consecutive tool
 // results are merged into one user message, as the API requires.
-func (p *Provider) toMessages(in []llm.Message) (system []string, out []any, err error) {
+func (p *Provider) toMessages(in []llm.Message) (system []any, out []any, err error) {
 	var results []any // pending tool_result blocks
 	flush := func() {
 		if len(results) > 0 {
@@ -277,22 +283,28 @@ func (p *Provider) toMessages(in []llm.Message) (system []string, out []any, err
 		switch m.Role {
 		case llm.RoleSystem:
 			if t := m.Text(); t != "" {
-				system = append(system, t)
+				blk := map[string]any{"type": "text", "text": t}
+				applyCache(blk, m.Extra)
+				system = append(system, blk)
 			}
 		case llm.RoleUser:
 			blocks, err := userBlocks(m.Parts)
 			if err != nil {
 				return nil, nil, llm.InvalidRequest("Messages[%d]: %v", i, err)
 			}
+			applyCacheLast(blocks, m.Extra)
 			out = append(out, map[string]any{"role": "user", "content": blocks})
 		case llm.RoleAssistant:
 			blocks := assistantBlocks(m)
 			if len(blocks) == 0 {
 				continue
 			}
+			applyCacheLast(blocks, m.Extra)
 			out = append(out, map[string]any{"role": "assistant", "content": blocks})
 		case llm.RoleTool:
-			results = append(results, map[string]any{"type": "tool_result", "tool_use_id": m.ToolCallID, "content": m.Text()})
+			res := map[string]any{"type": "tool_result", "tool_use_id": m.ToolCallID, "content": m.Text()}
+			applyCache(res, m.Extra)
+			results = append(results, res)
 		default:
 			return nil, nil, llm.InvalidRequest("Messages[%d]: unknown role %q", i, m.Role)
 		}
@@ -352,6 +364,14 @@ func userBlocks(parts []llm.Part) ([]any, error) {
 }
 
 func assistantBlocks(m llm.Message) []any {
+	if raw, ok := m.Extra[contentKey].([]json.RawMessage); ok && len(raw) > 0 {
+		// The reply used server tools: send its blocks back exactly as received.
+		blocks := make([]any, len(raw))
+		for i, r := range raw {
+			blocks[i] = r
+		}
+		return blocks
+	}
 	var blocks []any
 	for _, part := range m.Parts {
 		switch part.Type {
@@ -392,7 +412,15 @@ func (p *Provider) chatResp(m *sdk.Message) *llm.ChatResp {
 	if raw := m.RawJSON(); raw != "" {
 		resp.Raw = json.RawMessage(raw)
 	}
+	var raws []json.RawMessage
+	serverBlocks := false
 	for _, cb := range m.Content {
+		raws = append(raws, json.RawMessage(cb.RawJSON()))
+		switch cb.Type {
+		case "thinking", "redacted_thinking", "text", "tool_use":
+		default:
+			serverBlocks = true
+		}
 		switch cb.Type {
 		case "thinking":
 			resp.Message.Parts = append(resp.Message.Parts, llm.Part{Type: llm.PartReasoning, Text: cb.Thinking, Signature: cb.Signature})
@@ -403,6 +431,9 @@ func (p *Provider) chatResp(m *sdk.Message) *llm.ChatResp {
 		case "tool_use":
 			resp.Message.ToolCalls = append(resp.Message.ToolCalls, llm.ToolCall{ID: cb.ID, Name: cb.Name, Arguments: string(cb.Input)})
 		}
+	}
+	if serverBlocks {
+		resp.Message.Extra = map[string]any{contentKey: raws}
 	}
 	return resp
 }
@@ -419,6 +450,8 @@ func finishReason(s string) llm.FinishReason {
 	switch s {
 	case "end_turn", "stop_sequence":
 		return llm.FinishStop
+	case "pause_turn": // a long server-tool turn paused: send the reply back to continue
+		return llm.FinishOther
 	case "max_tokens", "model_context_window_exceeded":
 		return llm.FinishLength
 	case "tool_use":

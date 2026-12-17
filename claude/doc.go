@@ -12,6 +12,19 @@
 // Anthropic API has no embedding, image or audio endpoints, so those return
 // llm.ErrUnsupported; route them to another vendor by model name.
 //
+// # Server tools, caching and options
+//
+// [ChatOptions] adds server tools ([WebSearch], [WebFetch], [CodeExecution],
+// [NewServerTool]), citations, service tier, inference geography and speed.
+// A reply that used server tools keeps its raw content blocks in
+// Message.Extra: append resp.Message to the history unchanged, which also
+// continues a turn that stopped with "pause_turn". [Cached] marks a message as
+// a prompt cache breakpoint; ChatOptions.CacheTTL caches the whole prefix.
+// [Provider.Models], [Provider.GetModel], [Provider.ListFiles],
+// [Provider.ListBatches] and [Provider.DeleteBatch] cover the listing
+// endpoints. Admin, Skills and Managed Agents APIs are not wrapped; use
+// [Provider.SDK] for them.
+//
 // # Requests
 //
 // The Messages API requires max_tokens: ChatReq.MaxTokens, else

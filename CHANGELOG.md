@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- `claude`: server tools (`WebSearch`, `WebFetch`, `CodeExecution`, `NewServerTool`) through `ChatOptions`, with the reply's raw blocks kept in `Message.Extra` and sent back unchanged (needed for `pause_turn`, citations and encrypted content); prompt caching (`Cached`, `CacheControl`, `ChatOptions.CacheTTL`); `ChatOptions` also covers `Citations`, `ServiceTier`, `InferenceGeo` and `Speed`; new `Models`, `GetModel`, `ListFiles`, `ListBatches` and `DeleteBatch`.
+
 - `gemini`: Gemini 3 TTS models (`gemini-3.*-tts`) use the Interactions API:
   `Speech` (style from `Instructions`; wav, pcm, mulaw, alaw),
   `SpeechDialogue` (two speakers) and `SpeechStream` (raw PCM chunks).
