@@ -28,7 +28,7 @@ func main() {
 
 	// 1. Thinking off: cheapest and fastest.
 	resp, err := c.Chat(ctx, llm.ChatReq{
-		Model:     "deepseek-v4-flash",
+		Model:     "deepseek-flash",
 		Messages:  []llm.Message{llm.User("Translate to French: good morning")},
 		Reasoning: &llm.Reasoning{Effort: llm.EffortNone},
 	})
@@ -55,7 +55,7 @@ func main() {
 
 	// 3. Tool loop in thinking mode.
 	req := llm.ChatReq{
-		Model:     "deepseek-v4-flash",
+		Model:     "deepseek-flash",
 		Reasoning: &llm.Reasoning{Effort: llm.EffortLow},
 		Messages:  []llm.Message{llm.User("What is 17.5% VAT on 240 EUR? Use the calculator.")},
 		Tools: []llm.Tool{{

@@ -30,7 +30,7 @@ func TestChatOptionsWireFormat(t *testing.T) {
 	f := newFake(t, okChat)
 	c := newClient(t, f)
 	off := false
-	req := llm.ChatReq{Model: "deepseek-v4-flash", Messages: []llm.Message{llm.User("hi")}, User: "u-1",
+	req := llm.ChatReq{Model: "deepseek-flash", Messages: []llm.Message{llm.User("hi")}, User: "u-1",
 		Tools:     []llm.Tool{{Name: "lookup", Description: "d", Parameters: map[string]any{"type": "object"}}},
 		Reasoning: &llm.Reasoning{Effort: "xhigh"}}
 	deepseek.ChatOptions{Thinking: &off, Logprobs: true, TopLogprobs: 3, SafetyHigh: true, Title: true}.Apply(&req)
@@ -47,7 +47,7 @@ func TestChatOptionsWireFormat(t *testing.T) {
 		t.Fatalf("body %v", b)
 	}
 	// web tools cannot be combined with safety_check or title: own request
-	req2 := llm.ChatReq{Model: "deepseek-v4-flash", Messages: []llm.Message{llm.User("hi")},
+	req2 := llm.ChatReq{Model: "deepseek-flash", Messages: []llm.Message{llm.User("hi")},
 		Tools: []llm.Tool{{Name: "lookup", Description: "d", Parameters: map[string]any{"type": "object"}}}}
 	deepseek.ChatOptions{WebSearch: true, ReadURL: true}.Apply(&req2)
 	if _, err := c.Chat(context.Background(), req2); err != nil {
@@ -209,5 +209,15 @@ func TestModelsAndBalance(t *testing.T) {
 	var le *llm.Error
 	if !errors.As(err, &le) || le.StatusCode != 402 || le.Message != "Insufficient Balance" {
 		t.Fatalf("error %v", err)
+	}
+}
+
+func TestLogprobsExcludesOtherExtensions(t *testing.T) {
+	f := newFake(t, func(w http.ResponseWriter, _ *http.Request) { t.Error("request must not be sent") })
+	c := newClient(t, f)
+	req := llm.ChatReq{Model: "deepseek-flash", Messages: []llm.Message{llm.User("x")}}
+	deepseek.ChatOptions{Logprobs: true, Title: true}.Apply(&req)
+	if _, err := c.Chat(context.Background(), req); !errors.Is(err, llm.ErrInvalidRequest) {
+		t.Fatalf("got %v", err)
 	}
 }

@@ -27,6 +27,7 @@ type ChatOptions struct {
 	// over ChatReq.Reasoning.
 	ReasoningEffort string
 	// Logprobs returns per-token log probabilities; read them with [Details].
+	// The API rejects it together with SafetyHigh, Title, WebSearch and ReadURL.
 	Logprobs bool
 	// TopLogprobs is how many alternatives per token (0 to 20); needs Logprobs.
 	TopLogprobs int

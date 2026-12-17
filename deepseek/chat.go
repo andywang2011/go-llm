@@ -30,6 +30,14 @@ func (p *Provider) Chat(ctx context.Context, req llm.ChatReq) (*llm.ChatResp, er
 			resp.Usage.CachedInputTokens = raw.Usage.PromptCacheHitTokens
 		}
 	}
+	// Web tool steps must be echoed back verbatim on the next turn: keep them on
+	// the message so appending resp.Message to the history does it.
+	if d, err := Details(resp); err == nil && len(d.ServerToolCalls) > 0 {
+		if resp.Message.Extra == nil {
+			resp.Message.Extra = map[string]any{}
+		}
+		resp.Message.Extra["server_tool_calls"] = d.ServerToolCalls
+	}
 	return resp, nil
 }
 
@@ -60,6 +68,9 @@ func (p *Provider) route(req llm.ChatReq) (*openai.Provider, llm.ChatReq, error)
 			extra["user_id"] = req.User
 		}
 		req.User = ""
+	}
+	if extra["logprobs"] != nil && (extra["safety_check"] != nil || extra["title"] != nil || extra[webToolsKey] != nil) {
+		return nil, req, llm.InvalidRequest("deepseek: Logprobs cannot be combined with SafetyHigh, Title, WebSearch or ReadURL")
 	}
 	if web, ok := extra[webToolsKey].([]string); ok {
 		delete(extra, webToolsKey)

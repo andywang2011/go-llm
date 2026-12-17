@@ -50,7 +50,7 @@ func main() {
 	})
 	must(err)
 
-	for _, model := range []string{"gpt-4o-mini", "gemini-2.5-flash", "qwen-plus", "deepseek-v4-flash"} {
+	for _, model := range []string{"gpt-4o-mini", "gemini-2.5-flash", "qwen-plus", "deepseek-flash"} {
 		start := time.Now()
 		ev, resp, err := llm.ChatJSON[Event](context.Background(), c, llm.ChatReq{
 			Model:     model,

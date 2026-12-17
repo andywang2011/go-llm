@@ -49,7 +49,7 @@ func main() {
 	ctx := context.Background()
 
 	// 1. Same code as for JSON Schema vendors; the provider adapts.
-	for _, model := range []string{"deepseek-v4-flash", "qwen-turbo"} {
+	for _, model := range []string{"deepseek-flash", "qwen-turbo"} {
 		for _, text := range reviews {
 			r, _, err := llm.ChatJSON[Review](ctx, c, llm.ChatReq{
 				Model:     model,
@@ -66,7 +66,7 @@ func main() {
 
 	// 2. Manual JSON mode: an example object in the prompt, then validation.
 	resp, err := c.Chat(ctx, llm.ChatReq{
-		Model: "deepseek-v4-flash",
+		Model: "deepseek-flash",
 		Messages: []llm.Message{
 			llm.System("Classify the customer review. Reply in JSON exactly like this example:\n" +
 				`{"sentiment": "negative", "score": 2, "topics": ["support"]}`),

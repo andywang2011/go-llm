@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- `deepseek`: checked against the live API and the current docs. Model names
+  are `deepseek-flash` and `deepseek-v4-pro` (examples used a stale name).
+  Web tool steps (`server_tool_calls`) are now kept on `resp.Message`, so
+  appending it to the history echoes them back as the API requires. Logprobs
+  together with SafetyHigh, Title or the web tools is rejected locally, as the
+  API does.
+
 - Enum-valued request fields are typed with named constants instead of bare
   strings: `Effort` (`EffortNone` ... `EffortMax`), `ToolChoiceMode`
   (`ToolModeAuto` ...), `ResponseFormatType` (`FormatJSONSchema` ...),

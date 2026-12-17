@@ -62,7 +62,7 @@ func newClient(t *testing.T, f *fake) llm.Client {
 }
 
 func completion(msg map[string]any, finish string) map[string]any {
-	return map[string]any{"id": "c1", "object": "chat.completion", "created": 1, "model": "deepseek-v4-flash",
+	return map[string]any{"id": "c1", "object": "chat.completion", "created": 1, "model": "deepseek-flash",
 		"choices": []any{map[string]any{"index": 0, "finish_reason": finish, "message": msg}},
 		"usage": map[string]any{"prompt_tokens": 100, "completion_tokens": 20, "total_tokens": 120,
 			"prompt_cache_hit_tokens": 64, "prompt_cache_miss_tokens": 36}}
@@ -85,7 +85,7 @@ func TestToolLoopEchoesReasoning(t *testing.T) {
 	c := newClient(t, f)
 	ctx := context.Background()
 	req := llm.ChatReq{
-		Model:     "deepseek-v4-flash",
+		Model:     "deepseek-flash",
 		Messages:  []llm.Message{llm.User("Weather in Paris?")},
 		Tools:     []llm.Tool{{Name: "weather", Parameters: map[string]any{"type": "object"}}},
 		Reasoning: &llm.Reasoning{Effort: "medium"},
@@ -129,7 +129,7 @@ func TestThinkingOffAndStream(t *testing.T) {
 	})
 	c := newClient(t, f)
 	resp, err := llm.CollectStream(c.ChatStream(context.Background(), llm.ChatReq{
-		Model: "deepseek-v4-flash", Messages: []llm.Message{llm.User("hi")}, Reasoning: &llm.Reasoning{Effort: "none"}}))
+		Model: "deepseek-flash", Messages: []llm.Message{llm.User("hi")}, Reasoning: &llm.Reasoning{Effort: "none"}}))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -146,16 +146,16 @@ func TestUnsupportedCapabilities(t *testing.T) {
 	f := newFake(t, func(w http.ResponseWriter, _ *http.Request) { http.NotFound(w, nil) })
 	c := newClient(t, f)
 	for _, cp := range []llm.Capability{llm.CapEmbed, llm.CapImage, llm.CapBatch} {
-		if c.Supports("deepseek-v4-flash", cp) {
+		if c.Supports("deepseek-flash", cp) {
 			t.Fatalf("%s must be unsupported", cp)
 		}
 	}
 	for _, cp := range []llm.Capability{llm.CapChat, llm.CapFile, llm.CapSpeech, llm.CapTranscribe} {
-		if !c.Supports("deepseek-v4-flash", cp) {
+		if !c.Supports("deepseek-flash", cp) {
 			t.Fatalf("%s must be supported", cp)
 		}
 	}
-	_, err := c.Embed(context.Background(), llm.EmbedReq{Model: "deepseek-v4-flash", Inputs: []string{"x"}})
+	_, err := c.Embed(context.Background(), llm.EmbedReq{Model: "deepseek-flash", Inputs: []string{"x"}})
 	if !errors.Is(err, llm.ErrUnsupported) {
 		t.Fatalf("err %v", err)
 	}
@@ -189,7 +189,7 @@ func TestJSONSchemaFallsBackToJSONMode(t *testing.T) {
 	type answer struct {
 		City string `json:"city"`
 	}
-	got, _, err := llm.ChatJSON[answer](context.Background(), c, llm.ChatReq{Model: "deepseek-v4-flash",
+	got, _, err := llm.ChatJSON[answer](context.Background(), c, llm.ChatReq{Model: "deepseek-flash",
 		Messages: []llm.Message{llm.System("Be terse."), llm.User("Capital of France?")}})
 	if err != nil || got.City != "Paris" {
 		t.Fatalf("%v %+v", err, got)

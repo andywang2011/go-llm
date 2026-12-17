@@ -37,10 +37,10 @@ func reasoning(r llm.Reasoning) map[string]any {
 		m["reasoning_effort"] = "low"
 	case llm.EffortMedium, llm.EffortHigh, llm.EffortXHigh: // DeepSeek maps medium and xhigh to high
 		m["reasoning_effort"] = "high"
-	case "max":
+	case llm.EffortMax:
 		m["reasoning_effort"] = "max"
 	default:
-		m["reasoning_effort"] = r.Effort
+		m["reasoning_effort"] = string(r.Effort)
 	}
 	return m
 }

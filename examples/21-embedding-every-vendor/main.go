@@ -54,7 +54,7 @@ func main() {
 		{Model: "gemini-embedding-001", Inputs: texts, Dimensions: 768, TaskType: llm.TaskRetrievalDocument},
 		{Model: "text-embedding-v4", Inputs: texts, Dimensions: 1024},
 		{Model: "embed", Inputs: texts[:2]},
-		{Model: "deepseek-v4-flash", Inputs: texts[:1]},
+		{Model: "deepseek-flash", Inputs: texts[:1]},
 	}
 	for _, req := range cases {
 		resp, err := c.Embed(ctx, req)
