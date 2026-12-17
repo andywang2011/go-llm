@@ -1,0 +1,70 @@
+[![Go Reference](https://pkg.go.dev/badge/github.com/andywang2011/go-llm.svg)](https://pkg.go.dev/github.com/andywang2011/go-llm)
+[![test](https://github.com/andywang2011/go-llm/actions/workflows/test.yml/badge.svg)](https://github.com/andywang2011/go-llm/actions/workflows/test.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+
+One Go client for many LLM vendors: chat (streaming and not), tool calling,
+structured output, reasoning, embeddings, batch jobs, files and image
+generation, with model-name routing, aliases, retries and an observer for
+usage and metrics. Vendors are separate modules built on their official SDKs,
+so you only download the SDKs you use.
+
+| Module | Vendor | Capabilities |
+|---|---|---|
+| `github.com/andywang2011/go-llm` | core: `Client`, routing, types, `llmtest` fake | |
+| `github.com/andywang2011/go-llm/openai` | OpenAI and any OpenAI-compatible API (DeepSeek, vLLM, gateways) | chat, embed, image, batch, file |
+| `github.com/andywang2011/go-llm/gemini` | Google Gemini Developer API | chat, embed, image, batch, file |
+| `github.com/andywang2011/go-llm/qwen` | Alibaba Cloud Model Studio (DashScope) | chat, embed, image (async), batch, file |
+| `github.com/andywang2011/go-llm/deepseek` | DeepSeek | chat (no embedding API exists) |
+
+## Install
+
+```bash
+go get github.com/andywang2011/go-llm@v0.1.0
+go get github.com/andywang2011/go-llm/openai@v0.1.0   # and/or gemini, qwen, deepseek
+```
+
+## Quick start
+
+```go
+oa, err := openai.New(openai.Config{APIKey: openaiKey})
+// handle err
+qw, err := qwen.New(qwen.Config{APIKey: dashscopeKey})
+// handle err
+
+c, err := llm.New(llm.Config{
+    Providers: []llm.Provider{oa, qw},
+    Routes:    []llm.Route{{Pattern: "qwen*", Provider: "qwen"}},
+    Default:   "openai",
+    Aliases:   map[string]string{"summary": "qwen-plus"},
+})
+// handle err
+defer c.Close()
+
+resp, err := c.Chat(ctx, llm.ChatReq{
+    Model:    "summary", // alias -> qwen-plus -> qwen provider
+    Messages: []llm.Message{llm.System("Be brief."), llm.User("What is a batch API?")},
+})
+// handle err
+fmt.Println(resp.Text(), resp.Usage.TotalTokens)
+
+for ev, err := range c.ChatStream(ctx, llm.ChatReq{Model: "gpt-4o-mini", Messages: msgs}) {
+    // handle err; print ev.TextDelta
+}
+```
+
+## Examples
+
+Runnable programs, one scenario each, are in [examples/](examples): quickstart,
+multiple vendors, AI gateway (Higress), SSE streaming, tool calling,
+structured output, vision and PDF input, reasoning models, embedding search,
+batch PDF parsing, large split batches, image generation and editing,
+asynchronous image tasks, errors and retries, observer and billing, native
+SDK escape hatches, custom providers, unit tests with `llmtest.Fake`,
+long documents with qwen-long, DeepSeek thinking and tools, and embeddings
+from every vendor. Short compiled examples are in
+[example_test.go](example_test.go); design notes are in
+[docs/DESIGN.md](docs/DESIGN.md).
+
+## License
+
+[MIT](LICENSE)

@@ -1,0 +1,38 @@
+// Package qwen is the go-llm provider for Alibaba Cloud Model Studio
+// (DashScope): Qwen chat, embeddings, batches and files through the
+// OpenAI-compatible mode (via the go-llm/openai provider), plus the native
+// asynchronous image API (Wanx / Qwen image models), which has no
+// OpenAI-compatible form.
+//
+//	p, err := qwen.New(qwen.Config{APIKey: key})
+//	c, err := llm.New(llm.Config{Providers: []llm.Provider{p},
+//		Routes: []llm.Route{{Pattern: "qwen*", Provider: "qwen"}, {Pattern: "wan*", Provider: "qwen"}}})
+//
+// For the international site use [IntlBaseURL] and [IntlNativeBaseURL].
+//
+// # Dialect
+//
+// llm.Reasoning maps to enable_thinking / thinking_budget; reasoning text is
+// read from reasoning_content; MaxTokens is sent as max_tokens.
+//
+// # Long documents
+//
+// Upload a document with llm.PurposeFileExtract and reference it with
+// llm.FileRefPart in a user message: the provider moves it into a
+// "fileid://..." system message, which is how qwen-long reads files.
+//
+// # Images
+//
+// GenerateImage submits a task and polls it every [Config.ImagePollInterval]
+// until it finishes or ctx ends. SubmitImage and GetImageTask expose the two
+// steps for applications that poll elsewhere. Results are URLs that expire
+// (about 24 hours): download and store them promptly. Without Inputs the
+// text-to-image endpoint is used; with Inputs the image-to-image endpoint,
+// where Extra["function"] names the edit function and Inputs and Mask must be
+// URLs. Other Extra keys are sent as parameters.
+//
+// # Design constraints
+//
+// Same as go-llm/openai: no environment reads, retries in llm.Client,
+// HeaderFunc on every request (native image calls included).
+package qwen

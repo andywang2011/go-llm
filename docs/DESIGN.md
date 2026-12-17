@@ -1,0 +1,123 @@
+# go-llm design
+
+## Goals
+
+1. Business code names a model and calls one method; it does not know which
+   vendor serves it.
+2. Adding a vendor touches no existing code.
+3. Every vendor feature stays reachable, even when the unified API does not
+   cover it.
+4. Applications download only the SDKs of the vendors they use.
+
+## Layers
+
+```
+application
+    |  llm.Client (routing, retries, observer, validation)
+    |
+llm.Provider + capability interfaces (ChatProvider, EmbedProvider, ...)
+    |
+provider modules: openai | gemini | qwen | deepseek | your own
+    |
+official SDKs (openai-go, genai) or plain HTTP (DashScope native)
+```
+
+The core module has no third-party dependencies. Each provider module
+depends on the core and on one SDK.
+
+## Routing
+
+`Client` resolves a model name in this order:
+
+1. `ChatReq.Provider` (or the same field on other requests) when set: no routing.
+2. `Aliases`: a logical name ("summary") becomes a real model ("qwen-plus").
+   Aliases may chain; cycles are rejected by `Config.Validate`.
+3. Exact route patterns.
+4. Wildcard patterns, longest literal part first (`gpt-4o-*` before `gpt-*`).
+5. `Default`, or the only provider when there is one.
+
+Batches, image tasks and files carry a `Model` (and optional `Provider`) in
+their references (`BatchRef`, `TaskRef`, `FileRef`) so a later poll reaches
+the same provider. Store the whole reference, not only the id.
+
+## Capabilities
+
+A provider implements the interfaces it supports. `Client.Supports(model,
+cap)` answers before a call; an unsupported call returns `ErrUnsupported`.
+Optional request fields a vendor cannot honour are either mapped to the
+nearest equivalent or rejected with `ErrInvalidRequest`, never silently
+dropped when they change the result (for example an HTTP file URL on OpenAI).
+
+## Retries and errors
+
+Retries happen in one place, `Client`, so SDK retries are disabled. The
+policy depends on the operation:
+
+| Operation | Retried on |
+|---|---|
+| chat, embed, get / cancel / delete / content calls, image task polls | 408, 409, 429, 5xx, network errors |
+| chat stream | as chat, but only before the first event |
+| image generation and submission, batch creation, file upload | 429 only (a retry after a 5xx may create a second, billed job) |
+| upload from a non-seekable reader | never |
+
+Every vendor error becomes `*llm.Error` with status, code, message, request
+id and Retry-After. `errors.Is` matches the sentinels (`ErrRateLimited`,
+`ErrContextTooLong`, ...) by status and code.
+
+## Streaming
+
+`ChatStream` returns `iter.Seq2[*StreamEvent, error]`. Breaking out of the
+loop closes the connection. `StreamAccumulator` rebuilds the full
+`ChatResp` (text, reasoning, tool calls with signatures, usage) for storage.
+
+## Batches
+
+The unified flow is create, poll (`GetBatch` or `WaitBatch`) and stream
+results (`BatchResults`). Per-item failures arrive as `BatchResult.Err`; a
+loop error means reading the results failed and the whole read can be
+retried.
+
+| Vendor | Mechanism |
+|---|---|
+| OpenAI, Qwen | JSONL file upload + `/v1/batches`; the file is deleted if creation fails |
+| Gemini | inline requests in `batchGenerateContent` (about 20 MB) |
+
+## Embeddings
+
+Every provider whose vendor has an embedding API implements `Embed` and
+splits a large request into calls of at most `MaxEmbedInputs` inputs
+(OpenAI 2048, Gemini 100, Qwen 10), joining vectors in input order and
+summing usage. `llm.EmbedInChunks` gives custom providers the same
+behaviour. DeepSeek has no embedding API, so its provider does not implement
+`EmbedProvider`; route embedding models to another vendor. Vectors from
+different models are not comparable.
+
+## Gateways
+
+`HeaderFunc` adds headers per model to every request. `HigressHeaders`
+sets `X-Higress-LLM-Model` (and the provider header for native protocols), so
+one OpenAI-compatible provider pointed at the gateway reaches every vendor
+the gateway knows. Native protocols that the compatible API lacks (Gemini
+image output, Qwen async images) use their provider module pointed at the
+gateway.
+
+## Escape hatches
+
+1. `Extra` on requests: vendor fields merged into the body.
+2. `Header` on requests: per-call headers.
+3. `Raw` on responses: the vendor's original JSON.
+4. `SDK()` on providers: the configured official SDK client.
+
+## Adding a vendor
+
+- OpenAI-compatible: `openai.New` with a `Dialect` (field names for max
+  tokens and reasoning). No new module.
+- Otherwise: a new module `go-llm/<vendor>` with `config.go`, `client.go`
+  and one file per capability, tested with `httptest.NewTLSServer` against
+  the vendor's wire format.
+
+## Roadmap
+
+- P2: Claude (anthropic-sdk-go), Doubao (Volcengine Ark), speech (TTS and
+  transcription), rerank, token counting.
+- P3: video generation, realtime sessions, the OpenAI Responses API.

@@ -1,0 +1,252 @@
+package qwen_test
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"io"
+	"net/http"
+	"net/http/httptest"
+	"strings"
+	"sync"
+	"sync/atomic"
+	"testing"
+	"time"
+
+	llm "github.com/andywang2011/go-llm"
+	"github.com/andywang2011/go-llm/qwen"
+)
+
+type recorded struct {
+	Method, Path string
+	Header       http.Header
+	Body         map[string]any
+}
+
+type fake struct {
+	*httptest.Server
+	mu   sync.Mutex
+	reqs []recorded
+}
+
+func newFake(t *testing.T, h func(w http.ResponseWriter, r *http.Request)) *fake {
+	t.Helper()
+	f := &fake{}
+	f.Server = httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		raw, _ := io.ReadAll(r.Body)
+		var body map[string]any
+		_ = json.Unmarshal(raw, &body)
+		f.mu.Lock()
+		f.reqs = append(f.reqs, recorded{r.Method, r.URL.Path, r.Header.Clone(), body})
+		f.mu.Unlock()
+		h(w, r)
+	}))
+	t.Cleanup(f.Close)
+	return f
+}
+
+func (f *fake) all() []recorded {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	return append([]recorded(nil), f.reqs...)
+}
+
+func writeJSON(w http.ResponseWriter, status int, v any) {
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(status)
+	_ = json.NewEncoder(w).Encode(v)
+}
+
+func newClient(t *testing.T, f *fake) llm.Client {
+	t.Helper()
+	p, err := qwen.New(qwen.Config{
+		APIKey: "dash-key", BaseURL: f.URL + "/compatible-mode/v1", NativeBaseURL: f.URL + "/api/v1",
+		HTTPClient: f.Client(), ImagePollInterval: time.Millisecond, HeaderFunc: llm.HigressHeaders(""),
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	c, err := llm.New(llm.Config{Providers: []llm.Provider{p}, Retry: llm.RetryConfig{MaxAttempts: 1}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	return c
+}
+
+func TestChatDialectAndFileIDs(t *testing.T) {
+	f := newFake(t, func(w http.ResponseWriter, _ *http.Request) {
+		writeJSON(w, 200, map[string]any{"id": "c", "object": "chat.completion", "created": 1, "model": "qwen-long",
+			"choices": []any{map[string]any{"index": 0, "finish_reason": "stop",
+				"message": map[string]any{"role": "assistant", "content": "summary", "reasoning_content": "why"}}},
+			"usage": map[string]any{"prompt_tokens": 1, "completion_tokens": 1, "total_tokens": 2}})
+	})
+	c := newClient(t, f)
+	doc := &llm.File{ID: "file-fe-123"}
+	req := llm.ChatReq{
+		Model:     "qwen-long",
+		MaxTokens: 200,
+		Reasoning: &llm.Reasoning{BudgetTokens: 500},
+		Messages: []llm.Message{
+			llm.System("You summarise."),
+			llm.UserParts(llm.FileRefPart(doc), llm.Text("Summarise the document.")),
+		},
+	}
+	resp, err := c.Chat(context.Background(), req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if resp.Text() != "summary" || resp.Reasoning() != "why" || resp.Provider != "qwen" {
+		t.Fatalf("resp %+v", resp)
+	}
+	r := f.all()[0]
+	if r.Path != "/compatible-mode/v1/chat/completions" || r.Header.Get("X-Higress-Llm-Model") != "qwen-long" {
+		t.Fatalf("request %s %v", r.Path, r.Header)
+	}
+	if r.Body["enable_thinking"] != true || r.Body["thinking_budget"] != float64(500) || r.Body["max_tokens"] != float64(200) {
+		t.Fatalf("body %v", r.Body)
+	}
+	msgs := r.Body["messages"].([]any)
+	if len(msgs) != 3 || msgs[1].(map[string]any)["content"] != "fileid://file-fe-123" || msgs[2].(map[string]any)["content"] != "Summarise the document." {
+		t.Fatalf("messages %v", msgs)
+	}
+	if len(req.Messages[1].Parts) != 2 {
+		t.Fatal("caller's request was modified")
+	}
+	_, err = c.Chat(context.Background(), llm.ChatReq{Model: "qwen-long", Messages: []llm.Message{llm.UserParts(llm.PDF([]byte("x"), "a.pdf"))}})
+	if !errors.Is(err, llm.ErrInvalidRequest) {
+		t.Fatalf("inline PDF: %v", err)
+	}
+}
+
+func TestImageTaskLifecycle(t *testing.T) {
+	var polls atomic.Int32
+	f := newFake(t, func(w http.ResponseWriter, r *http.Request) {
+		switch {
+		case r.Method == http.MethodPost && strings.HasSuffix(r.URL.Path, "/text2image/image-synthesis"):
+			writeJSON(w, 200, map[string]any{"request_id": "r1", "output": map[string]any{"task_id": "t-1", "task_status": "PENDING"}})
+		case r.Method == http.MethodGet && r.URL.Path == "/api/v1/tasks/t-1":
+			if polls.Add(1) < 2 {
+				writeJSON(w, 200, map[string]any{"output": map[string]any{"task_id": "t-1", "task_status": "RUNNING"}})
+				return
+			}
+			writeJSON(w, 200, map[string]any{"output": map[string]any{"task_id": "t-1", "task_status": "SUCCEEDED",
+				"results": []any{map[string]any{"url": "https://oss/1.png", "actual_prompt": "a cute cat"},
+					map[string]any{"code": "DataInspectionFailed", "message": "blocked"}}},
+				"usage": map[string]any{"image_count": 1}})
+		default:
+			http.NotFound(w, r)
+		}
+	})
+	c := newClient(t, f)
+	resp, err := c.GenerateImage(context.Background(), llm.ImageReq{Model: "wanx2.1-t2i-turbo", Prompt: "a cat",
+		Size: "1024x1024", N: 2, NegativePrompt: "dogs", Extra: map[string]any{"prompt_extend": true}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(resp.Images) != 1 || resp.Images[0].URL != "https://oss/1.png" || resp.Images[0].RevisedPrompt != "a cute cat" {
+		t.Fatalf("resp %+v", resp)
+	}
+	submit := f.all()[0]
+	if submit.Header.Get("X-Dashscope-Async") != "enable" || submit.Header.Get("Authorization") != "Bearer dash-key" ||
+		submit.Header.Get("X-Higress-Llm-Model") != "wanx2.1-t2i-turbo" {
+		t.Fatalf("submit headers %v", submit.Header)
+	}
+	params := submit.Body["parameters"].(map[string]any)
+	if params["size"] != "1024*1024" || params["n"] != float64(2) || params["prompt_extend"] != true ||
+		submit.Body["input"].(map[string]any)["negative_prompt"] != "dogs" {
+		t.Fatalf("submit body %v", submit.Body)
+	}
+}
+
+func TestImageTaskFailureAndErrors(t *testing.T) {
+	f := newFake(t, func(w http.ResponseWriter, r *http.Request) {
+		switch {
+		case strings.HasSuffix(r.URL.Path, "/image2image/image-synthesis"):
+			writeJSON(w, 200, map[string]any{"output": map[string]any{"task_id": "t-2", "task_status": "PENDING"}})
+		case r.URL.Path == "/api/v1/tasks/t-2":
+			writeJSON(w, 200, map[string]any{"output": map[string]any{"task_id": "t-2", "task_status": "FAILED",
+				"code": "InvalidParameter", "message": "bad image"}})
+		case r.URL.Path == "/api/v1/tasks/missing":
+			writeJSON(w, 401, map[string]any{"code": "InvalidApiKey", "message": "invalid key", "request_id": "rq"})
+		}
+	})
+	c := newClient(t, f)
+	ctx := context.Background()
+	_, err := c.GenerateImage(ctx, llm.ImageReq{Model: "wanx2.1-imageedit", Prompt: "make it red",
+		Inputs: []llm.ImageInput{{URL: "https://x/base.png"}}, Extra: map[string]any{"function": "description_edit"}})
+	var e *llm.Error
+	if !errors.As(err, &e) || e.Code != "InvalidParameter" {
+		t.Fatalf("err %v", err)
+	}
+	submit := f.all()[0]
+	if in := submit.Body["input"].(map[string]any); in["function"] != "description_edit" || in["base_image_url"] != "https://x/base.png" {
+		t.Fatalf("edit body %v", submit.Body)
+	}
+	if _, err := c.GetImageTask(ctx, llm.TaskRef{Model: "wanx", ID: "missing"}); !errors.Is(err, llm.ErrAuth) {
+		t.Fatalf("auth err %v", err)
+	}
+	if _, err := c.SubmitImage(ctx, llm.ImageReq{Model: "wanx", Prompt: "x", Inputs: []llm.ImageInput{{URL: "u"}}}); !errors.Is(err, llm.ErrInvalidRequest) {
+		t.Fatalf("missing function: %v", err)
+	}
+	if !c.Supports("anything", llm.CapImageTask) {
+		t.Fatal("qwen must support image tasks")
+	}
+}
+
+func TestGenerateImageHonoursContext(t *testing.T) {
+	f := newFake(t, func(w http.ResponseWriter, r *http.Request) {
+		if r.Method == http.MethodPost {
+			writeJSON(w, 200, map[string]any{"output": map[string]any{"task_id": "slow", "task_status": "PENDING"}})
+			return
+		}
+		writeJSON(w, 200, map[string]any{"output": map[string]any{"task_id": "slow", "task_status": "RUNNING"}})
+	})
+	c := newClient(t, f)
+	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Millisecond)
+	defer cancel()
+	_, err := c.GenerateImage(ctx, llm.ImageReq{Model: "wanx", Prompt: "x"})
+	if !errors.Is(err, context.DeadlineExceeded) {
+		t.Fatalf("err %v", err)
+	}
+}
+
+func TestConfigRedaction(t *testing.T) {
+	if _, err := qwen.New(qwen.Config{}); err == nil {
+		t.Fatal("missing key must fail")
+	}
+	p, err := qwen.New(qwen.Config{APIKey: "dash-secret"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if s := fmt.Sprintf("%v %#v", p, qwen.Config{APIKey: "dash-secret"}); strings.Contains(s, "dash-secret") {
+		t.Fatal(s)
+	}
+}
+
+func TestEmbedSplitsIntoTens(t *testing.T) {
+	f := newFake(t, func(w http.ResponseWriter, _ *http.Request) {
+		data := make([]any, 10)
+		for i := range data {
+			data[i] = map[string]any{"object": "embedding", "index": i, "embedding": []float64{1, 0}}
+		}
+		writeJSON(w, 200, map[string]any{"object": "list", "model": "text-embedding-v4", "data": data,
+			"usage": map[string]any{"prompt_tokens": 10, "total_tokens": 10}})
+	})
+	c := newClient(t, f)
+	inputs := make([]string, 20)
+	for i := range inputs {
+		inputs[i] = fmt.Sprint("text ", i)
+	}
+	resp, err := c.Embed(context.Background(), llm.EmbedReq{Model: "text-embedding-v4", Inputs: inputs, Dimensions: 1024})
+	if err != nil {
+		t.Fatal(err)
+	}
+	reqs := f.all()
+	if len(reqs) != 2 || len(resp.Vectors) != 20 || resp.Usage.InputTokens != 20 {
+		t.Fatalf("calls %d resp vectors %d usage %+v", len(reqs), len(resp.Vectors), resp.Usage)
+	}
+	if reqs[0].Path != "/compatible-mode/v1/embeddings" || len(reqs[0].Body["input"].([]any)) != 10 || reqs[0].Body["dimensions"] != float64(1024) {
+		t.Fatalf("request %s %v", reqs[0].Path, reqs[0].Body)
+	}
+}

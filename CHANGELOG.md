@@ -1,0 +1,46 @@
+# Changelog
+
+## Unreleased
+
+## v0.1.0
+
+First release. Core module `github.com/andywang2011/go-llm` and provider
+modules `openai`, `gemini`, `qwen` and `deepseek` share the version number.
+
+### Added
+
+- `llm.Client` with model routing (aliases, exact names, wildcard patterns,
+  default provider, explicit `Provider` override), retries with backoff and
+  Retry-After, and an `Observer` that sees usage, attempts and errors but no
+  content.
+- Capabilities: chat, streaming (`iter.Seq2`), tool calling, structured
+  output, reasoning, multimodal input (images, PDFs, audio, file references),
+  embeddings, image generation and editing, asynchronous image tasks, batch
+  jobs (create, get, cancel, wait, streamed results) and files.
+- `*llm.Error` with sentinels (`ErrRateLimited`, `ErrAuth`,
+  `ErrContextTooLong`, ...), `Retryable` and `RetryAfter`.
+- Gateway support: `HeaderFunc`, `HigressHeaders`.
+- `llmtest.Fake`: in-memory provider with scripted replies and recorded
+  requests.
+- `openai`: OpenAI and OpenAI-compatible APIs on openai-go v4, with
+  `Dialect` for vendor differences.
+- `gemini`: Gemini Developer API on google.golang.org/genai (inline batches).
+- `qwen`: DashScope compatible mode plus native asynchronous image tasks and
+  qwen-long `fileid://` handling.
+- `deepseek`: DeepSeek chat and streaming with the thinking switch,
+  reasoning_effort, reasoning echo for tool calls and cache-hit usage.
+- Embeddings split large requests to each vendor's per-call limit
+  (`MaxEmbedInputs`: OpenAI 2048, Gemini 100, Qwen 10); `llm.EmbedInChunks`
+  does the same for custom providers.
+- `openai.Dialect.EchoReasoning` sends earlier reasoning back in the
+  dialect's reasoning field.
+
+### Known limits
+
+- openai-go v4 refuses to send an API key over plain HTTP to a non-loopback
+  host: gateways must use HTTPS.
+- Gemini batches are inline only (about 20 MB per job) and `FileContent` is
+  not supported; Imagen models are not available on the Gemini Developer API.
+- DeepSeek has no embedding, image, batch or file API.
+- Qwen image endpoints follow the DashScope documentation; field names for
+  image editing functions vary by model and go through `Extra`.
