@@ -23,6 +23,7 @@ import (
 	"hash/fnv"
 	"io"
 	"iter"
+	"sort"
 	"strings"
 	"sync"
 	"time"
@@ -490,4 +491,54 @@ func countWords(req llm.ChatReq) int64 {
 		n += int64(len(strings.Fields(m.Text())))
 	}
 	return n
+}
+
+// Rerank implements [llm.RerankProvider]: documents are scored by the share
+// of query words they contain, so tests get a stable, explainable order.
+func (f *Fake) Rerank(ctx context.Context, req llm.RerankReq) (*llm.RerankResp, error) {
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
+	want := map[string]bool{}
+	for _, w := range strings.Fields(strings.ToLower(req.Query)) {
+		want[w] = true
+	}
+	resp := &llm.RerankResp{Model: req.Model, Provider: f.name}
+	for i, doc := range req.Documents {
+		hit := map[string]bool{}
+		for _, w := range strings.Fields(strings.ToLower(doc)) {
+			if want[w] {
+				hit[w] = true
+			}
+		}
+		score := 0.0
+		if len(want) > 0 {
+			score = float64(len(hit)) / float64(len(want))
+		}
+		res := llm.RerankResult{Index: i, Score: score}
+		if req.ReturnDocuments {
+			res.Document = doc
+		}
+		resp.Results = append(resp.Results, res)
+	}
+	sort.SliceStable(resp.Results, func(a, b int) bool { return resp.Results[a].Score > resp.Results[b].Score })
+	if req.TopN > 0 && len(resp.Results) > req.TopN {
+		resp.Results = resp.Results[:req.TopN]
+	}
+	resp.Usage.InputTokens = int64(len(strings.Fields(req.Query)))
+	resp.Usage.TotalTokens = resp.Usage.InputTokens
+	return resp, nil
+}
+
+// CountTokens implements [llm.CountTokensProvider] with a fixed estimate:
+// one token per four bytes of message text, rounded up, plus four per message.
+func (f *Fake) CountTokens(ctx context.Context, req llm.CountTokensReq) (*llm.CountTokensResp, error) {
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
+	var n int64
+	for _, m := range req.Messages {
+		n += 4 + int64((len(m.Text())+3)/4)
+	}
+	return &llm.CountTokensResp{Model: req.Model, Provider: f.name, InputTokens: n}, nil
 }

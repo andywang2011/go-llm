@@ -303,3 +303,42 @@ func TestTranscribeASR(t *testing.T) {
 		t.Fatalf("request %s %v", r.Path, r.Body)
 	}
 }
+
+func TestRerank(t *testing.T) {
+	f := newFake(t, func(w http.ResponseWriter, r *http.Request) {
+		writeJSON(w, 200, map[string]any{"request_id": "r1",
+			"output": map[string]any{"results": []any{
+				map[string]any{"index": 2, "relevance_score": 0.91, "document": map[string]any{"text": "refund steps"}},
+				map[string]any{"index": 0, "relevance_score": 0.12},
+			}},
+			"usage": map[string]any{"total_tokens": 42}})
+	})
+	c := newClient(t, f)
+	docs := []string{"cats", "shipping", "refund steps"}
+	resp, err := c.Rerank(context.Background(), llm.RerankReq{Model: "qwen3-rerank", Query: "refund", Documents: docs,
+		TopN: 2, ReturnDocuments: true, Instruct: "Find refund help", Extra: map[string]any{"fps": 1}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(resp.Results) != 2 || resp.Results[0].Index != 2 || resp.Results[0].Score != 0.91 || resp.Results[0].Document != "refund steps" ||
+		resp.Results[1].Document != "cats" || resp.Usage.TotalTokens != 42 || resp.Provider != "qwen" {
+		t.Fatalf("resp %+v", resp)
+	}
+	r := f.all()[0]
+	in := r.Body["input"].(map[string]any)
+	pm := r.Body["parameters"].(map[string]any)
+	if r.Path != "/api/v1/services/rerank/text-rerank/text-rerank" || in["query"] != "refund" || len(in["documents"].([]any)) != 3 ||
+		pm["top_n"] != float64(2) || pm["return_documents"] != true || pm["instruct"] != "Find refund help" || pm["fps"] != float64(1) {
+		t.Fatalf("request %s %v", r.Path, r.Body)
+	}
+	many := make([]string, 501)
+	for i := range many {
+		many[i] = "d"
+	}
+	if _, err := c.Rerank(context.Background(), llm.RerankReq{Model: "qwen3-rerank", Query: "q", Documents: many}); !errors.Is(err, llm.ErrInvalidRequest) {
+		t.Fatalf("501 documents: %v", err)
+	}
+	if len(f.all()) != 1 {
+		t.Fatal("over-limit request reached the network")
+	}
+}

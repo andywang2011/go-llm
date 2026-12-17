@@ -26,6 +26,8 @@ const (
 	OpFileContent  Op = "file_content"
 	OpSpeech       Op = "speech"
 	OpTranscribe   Op = "transcribe"
+	OpRerank       Op = "rerank"
+	OpCountTokens  Op = "count_tokens"
 )
 
 // CallInfo describes one finished [Client] call. It never carries prompt or

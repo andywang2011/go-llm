@@ -368,3 +368,35 @@ func ExampleClient_editImage() {
 	fmt.Println(len(resp.Images), fake.ImageRequests()[0].InputFidelity)
 	// Output: 1 high
 }
+
+func ExampleClient_rerank() {
+	c, _ := llm.New(llm.Config{Providers: []llm.Provider{llmtest.New("fake")}})
+	docs := []string{
+		"Cats sleep most of the day",
+		"How to request a refund for an order",
+		"Shipping times for international orders",
+	}
+	// Retrieve candidates with Embed, then let a rerank model order them.
+	resp, err := c.Rerank(context.Background(), llm.RerankReq{
+		Model: "gte-rerank-v2", Query: "refund order", Documents: docs, TopN: 1, ReturnDocuments: true,
+	})
+	if err != nil {
+		panic(err)
+	}
+	fmt.Println(resp.Results[0].Document)
+	// Output: How to request a refund for an order
+}
+
+func ExampleClient_countTokens() {
+	c, _ := llm.New(llm.Config{Providers: []llm.Provider{llmtest.New("fake")}})
+	n, err := c.CountTokens(context.Background(), llm.CountTokensReq{
+		Model:    "claude-sonnet-4-5",
+		Messages: []llm.Message{llm.System("Answer briefly."), llm.User("Why is the sky blue?")},
+	})
+	if err != nil {
+		panic(err)
+	}
+	// Skip the call when the prompt would not fit.
+	fmt.Println(n.InputTokens < 200_000)
+	// Output: true
+}

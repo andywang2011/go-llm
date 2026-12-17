@@ -59,6 +59,18 @@ type BatchProvider interface {
 	BatchResults(ctx context.Context, ref BatchRef) iter.Seq2[*BatchResult, error]
 }
 
+// RerankProvider orders documents by relevance to a query.
+type RerankProvider interface {
+	Provider
+	Rerank(ctx context.Context, req RerankReq) (*RerankResp, error)
+}
+
+// CountTokensProvider counts prompt tokens without generating.
+type CountTokensProvider interface {
+	Provider
+	CountTokens(ctx context.Context, req CountTokensReq) (*CountTokensResp, error)
+}
+
 // FileProvider stores files on the vendor side (batch input, documents
 // referenced by id in chat messages).
 type FileProvider interface {
@@ -88,14 +100,16 @@ type Capability string
 
 // Capabilities.
 const (
-	CapChat       Capability = "chat"
-	CapEmbed      Capability = "embed"
-	CapImage      Capability = "image"
-	CapImageTask  Capability = "image_task"
-	CapBatch      Capability = "batch"
-	CapFile       Capability = "file"
-	CapSpeech     Capability = "speech"
-	CapTranscribe Capability = "transcribe"
+	CapChat        Capability = "chat"
+	CapEmbed       Capability = "embed"
+	CapImage       Capability = "image"
+	CapImageTask   Capability = "image_task"
+	CapBatch       Capability = "batch"
+	CapFile        Capability = "file"
+	CapSpeech      Capability = "speech"
+	CapTranscribe  Capability = "transcribe"
+	CapRerank      Capability = "rerank"
+	CapCountTokens Capability = "count_tokens"
 )
 
 // Has reports whether p implements capability c.
@@ -124,6 +138,12 @@ func Has(p Provider, c Capability) bool {
 		return ok
 	case CapTranscribe:
 		_, ok := p.(TranscribeProvider)
+		return ok
+	case CapRerank:
+		_, ok := p.(RerankProvider)
+		return ok
+	case CapCountTokens:
+		_, ok := p.(CountTokensProvider)
 		return ok
 	}
 	return false

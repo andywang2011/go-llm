@@ -27,6 +27,10 @@ modules `openai`, `gemini`, `qwen` and `deepseek` share the version number.
 - `gemini`: Gemini Developer API on google.golang.org/genai (inline batches).
 - `qwen`: DashScope compatible mode plus native asynchronous image tasks and
   qwen-long `fileid://` handling.
+- Rerank (`Client.Rerank`, `llm.RerankProvider`): qwen via the native text
+  rerank API (qwen3-rerank, gte-rerank-v2).
+- `Client.CountTokens` (`llm.CountTokensProvider`): gemini. The Developer API
+  takes no system prompt or tools there, so they are counted as plain text.
 - `deepseek`: DeepSeek chat and streaming with the thinking switch,
   reasoning_effort, reasoning echo for tool calls and cache-hit usage;
   `ChatOptions` (thinking, logprobs, safety_check, title, user_id, web search

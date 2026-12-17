@@ -89,21 +89,11 @@ func (p *Provider) chatRequest(req llm.ChatReq) ([]*genai.Content, *genai.Genera
 			return nil, nil, llm.InvalidRequest("unknown response format %q", rf.Type)
 		}
 	}
-	if len(req.Tools) > 0 {
-		decls := make([]*genai.FunctionDeclaration, 0, len(req.Tools))
-		for _, t := range req.Tools {
-			schema, err := llm.SchemaMap(t.Parameters)
-			if err != nil {
-				return nil, nil, llm.InvalidRequest("tool %q: %v", t.Name, err)
-			}
-			d := &genai.FunctionDeclaration{Name: t.Name, Description: t.Description}
-			if schema != nil {
-				d.ParametersJsonSchema = schema
-			}
-			decls = append(decls, d)
-		}
-		cfg.Tools = []*genai.Tool{{FunctionDeclarations: decls}}
+	tools, err := toTools(req.Tools)
+	if err != nil {
+		return nil, nil, err
 	}
+	cfg.Tools = tools
 	if tc := req.ToolChoice; tc.Mode != "" {
 		fc := &genai.FunctionCallingConfig{}
 		switch tc.Mode {
@@ -430,4 +420,24 @@ func finishReason(r genai.FinishReason) llm.FinishReason {
 		return llm.FinishContentFilter
 	}
 	return llm.FinishOther
+}
+
+// toTools translates function tools into one Gemini tool.
+func toTools(in []llm.Tool) ([]*genai.Tool, error) {
+	if len(in) == 0 {
+		return nil, nil
+	}
+	decls := make([]*genai.FunctionDeclaration, 0, len(in))
+	for _, t := range in {
+		schema, err := llm.SchemaMap(t.Parameters)
+		if err != nil {
+			return nil, llm.InvalidRequest("tool %q: %v", t.Name, err)
+		}
+		d := &genai.FunctionDeclaration{Name: t.Name, Description: t.Description}
+		if schema != nil {
+			d.ParametersJsonSchema = schema
+		}
+		decls = append(decls, d)
+	}
+	return []*genai.Tool{{FunctionDeclarations: decls}}, nil
 }

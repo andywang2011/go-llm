@@ -20,6 +20,12 @@ type Client interface {
 	// Embed returns one vector per input, in input order.
 	Embed(ctx context.Context, req EmbedReq) (*EmbedResp, error)
 
+	// Rerank orders documents by relevance to a query, best first.
+	Rerank(ctx context.Context, req RerankReq) (*RerankResp, error)
+	// CountTokens returns the input token count of a conversation without
+	// generating (providers with a counting endpoint only).
+	CountTokens(ctx context.Context, req CountTokensReq) (*CountTokensResp, error)
+
 	// GenerateImage creates images from a prompt, or edits req.Inputs.
 	GenerateImage(ctx context.Context, req ImageReq) (*ImageResp, error)
 	// EditImage edits req.Inputs (with an optional Mask) following the prompt;
