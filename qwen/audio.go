@@ -8,6 +8,7 @@ import (
 	"io"
 	"maps"
 	"net/http"
+	"strconv"
 	"strings"
 
 	llm "github.com/andywang2011/go-llm"
@@ -44,30 +45,7 @@ var (
 //
 // API reference: https://platform.qianwenai.com/docs/api-reference/speech-synthesis/qwen-tts.md
 func (p *Provider) Speech(ctx context.Context, req llm.SpeechReq) (*llm.SpeechResp, error) {
-	voice := req.Voice
-	if voice == "" {
-		voice = DefaultVoice
-	}
-	input := map[string]any{"text": req.Text, "voice": voice}
-	path := pathSpeech
-	if usesSynthesizer(req.Model) {
-		path = pathSynthesizer
-		if req.Format != "" {
-			input["format"] = string(req.Format)
-		}
-		if req.Speed > 0 {
-			input["rate"] = req.Speed
-		}
-		if req.Instructions != "" {
-			input["instruction"] = req.Instructions
-		}
-		if req.Language != "" {
-			input["language_hints"] = []string{req.Language}
-		}
-	} else if req.Language != "" {
-		input["language_type"] = req.Language
-	}
-	maps.Copy(input, req.Extra)
+	path, input := speechInput(req)
 	raw, err := p.call(ctx, http.MethodPost, p.cfg.NativeBaseURL+path, req.Model, req.Header,
 		map[string]any{"model": req.Model, "input": input})
 	if err != nil {
@@ -79,6 +57,14 @@ func (p *Provider) Speech(ctx context.Context, req llm.SpeechReq) (*llm.SpeechRe
 				URL  string `json:"url"`
 				Data string `json:"data"`
 			} `json:"audio"`
+			// MiniMax models return the audio under data.audio (a URL here).
+			Data struct {
+				Audio string `json:"audio"`
+			} `json:"data"`
+			Base struct {
+				Code int    `json:"status_code"`
+				Msg  string `json:"status_msg"`
+			} `json:"base_resp"`
 		} `json:"output"`
 		Usage struct {
 			InputTokens  int64 `json:"input_tokens"`
@@ -88,6 +74,12 @@ func (p *Provider) Speech(ctx context.Context, req llm.SpeechReq) (*llm.SpeechRe
 	}
 	if err := json.Unmarshal(raw, &r); err != nil {
 		return nil, &llm.Error{Provider: p.Name(), Model: req.Model, Message: "malformed response: " + err.Error()}
+	}
+	if c := r.Output.Base.Code; c != 0 {
+		return nil, &llm.Error{Provider: p.Name(), Model: req.Model, Code: strconv.Itoa(c), Message: r.Output.Base.Msg}
+	}
+	if r.Output.Audio.URL == "" && strings.HasPrefix(r.Output.Data.Audio, "http") {
+		r.Output.Audio.URL = r.Output.Data.Audio
 	}
 	out := &llm.SpeechResp{Model: req.Model, Provider: p.Name(), URL: r.Output.Audio.URL,
 		Usage: llm.Usage{InputTokens: r.Usage.InputTokens, OutputTokens: r.Usage.OutputTokens, TotalTokens: r.Usage.TotalTokens}}
@@ -109,6 +101,51 @@ func (p *Provider) Speech(ctx context.Context, req llm.SpeechReq) (*llm.SpeechRe
 	}
 	return out, nil
 }
+
+// speechInput builds the endpoint path and "input" object of a speech request.
+func speechInput(req llm.SpeechReq) (string, map[string]any) {
+	voice := req.Voice
+	if voice == "" {
+		voice = DefaultVoice
+	}
+	if isMiniMax(req.Model) {
+		vs := map[string]any{"voice_id": req.Voice}
+		if req.Speed > 0 {
+			vs["speed"] = req.Speed
+		}
+		input := map[string]any{"text": req.Text, "voice_setting": vs, "output_format": "url"}
+		if req.Format != "" {
+			input["audio_setting"] = map[string]any{"format": string(req.Format)}
+		}
+		maps.Copy(input, req.Extra)
+		return pathMultimodal, input
+	}
+	input := map[string]any{"text": req.Text, "voice": voice}
+	path := pathSpeech
+	if usesSynthesizer(req.Model) {
+		path = pathSynthesizer
+		if req.Format != "" {
+			input["format"] = string(req.Format)
+		}
+		if req.Speed > 0 {
+			input["rate"] = req.Speed
+		}
+		if req.Instructions != "" {
+			input["instruction"] = req.Instructions
+		}
+		if req.Language != "" {
+			input["language_hints"] = []string{req.Language}
+		}
+	} else if req.Language != "" {
+		input["language_type"] = req.Language
+	}
+	maps.Copy(input, req.Extra)
+	return path, input
+}
+
+// isMiniMax reports whether model is a MiniMax speech model served through
+// the platform.
+func isMiniMax(model string) bool { return strings.HasPrefix(model, "MiniMax/speech-") }
 
 // usesSynthesizer reports whether model is served by the SpeechSynthesizer
 // endpoint rather than the multimodal one.

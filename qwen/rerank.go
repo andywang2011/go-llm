@@ -18,10 +18,10 @@ const maxRerankDocuments = 500
 var _ llm.RerankProvider = (*Provider)(nil)
 
 // Rerank implements llm.RerankProvider with the native text rerank API
-// (qwen3-rerank, gte-rerank-v2). Instruct (qwen3-rerank) describes what
+// (qwen3-rerank, qwen3.7-text-rerank). Instruct (qwen3-rerank) describes what
 // relevance means, in English; extra fields go to the "parameters" object.
 // Up to 500 documents of at most 4000 tokens each; the request as a whole is
-// limited to 120000 tokens (30000 for gte-rerank-v2), and over-limit requests
+// limited to 120000 tokens, and over-limit requests
 // fail with HTTP 400 instead of truncating. Scores are comparable within one
 // response only. The multimodal qwen3-vl-rerank model needs image and video
 // documents and is not covered: call it with the SDK or a custom provider.

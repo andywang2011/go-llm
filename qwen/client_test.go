@@ -620,3 +620,124 @@ func TestBatchFilesAndAudioGeneration(t *testing.T) {
 		t.Fatalf("empty music: %v", err)
 	}
 }
+
+func TestNativeChat(t *testing.T) {
+	f := newFake(t, func(w http.ResponseWriter, r *http.Request) {
+		if r.Header.Get("X-DashScope-SSE") == "enable" {
+			w.Header().Set("Content-Type", "text/event-stream")
+			for _, ev := range []string{
+				`{"output":{"choices":[{"finish_reason":"null","message":{"role":"assistant","reasoning_content":"think "}}]},"request_id":"r1"}`,
+				`{"output":{"choices":[{"finish_reason":"null","message":{"content":"Hel","tool_calls":[{"index":0,"id":"c1","function":{"name":"get_weather","arguments":"{\"ci"}}]}}]},"request_id":"r1"}`,
+				`{"output":{"choices":[{"finish_reason":"null","message":{"content":"lo","tool_calls":[{"index":0,"function":{"arguments":"ty\":1}"}}]}}]},"request_id":"r1"}`,
+				`{"output":{"choices":[{"finish_reason":"stop","message":{"content":""}}]},"usage":{"input_tokens":5,"output_tokens":7,"total_tokens":12,"output_tokens_details":{"reasoning_tokens":3}},"request_id":"r1"}`,
+			} {
+				fmt.Fprintf(w, "id:1\nevent:result\ndata:%s\n\n", ev)
+			}
+			return
+		}
+		writeJSON(w, 200, map[string]any{"request_id": "r2", "output": map[string]any{"choices": []any{map[string]any{"finish_reason": "tool_calls",
+			"message": map[string]any{"role": "assistant", "content": []any{map[string]any{"text": "ok"}}, "reasoning_content": "hmm",
+				"tool_calls": []any{map[string]any{"id": "c9", "type": "function", "function": map[string]any{"name": "f", "arguments": "{}"}}}}}}},
+			"usage": map[string]any{"input_tokens": 3, "output_tokens": 4, "prompt_tokens_details": map[string]any{"cached_tokens": 2}}})
+	})
+	p := newProvider(t, f)
+	ctx := context.Background()
+	req := llm.ChatReq{Model: "qwen3.7-plus", MaxTokens: 50, Messages: []llm.Message{llm.System("s"), llm.UserParts(llm.Text("look"), llm.ImageURL("https://x/a.png")), qwen.Partial("Dear"), llm.ToolResult(llm.ToolCall{ID: "c0", Name: "f"}, "sunny")},
+		Tools:     []llm.Tool{{Name: "f", Parameters: map[string]any{"type": "object"}}},
+		Reasoning: &llm.Reasoning{Effort: llm.EffortLow, BudgetTokens: 100}}
+	qwen.ChatOptions{EnableSearch: true, SearchStrategy: qwen.SearchAgent, Citations: true}.Apply(&req)
+	resp, err := p.ChatNative(ctx, req, qwen.NativeOptions{InspectInput: true})
+	if err != nil || resp.Text() != "ok" || resp.FinishReason != llm.FinishToolCalls || len(resp.Message.ToolCalls) != 1 || resp.Usage.CachedInputTokens != 2 || resp.Usage.TotalTokens != 7 {
+		t.Fatalf("%v %+v", err, resp)
+	}
+	r := f.all()[0]
+	params := r.Body["parameters"].(map[string]any)
+	msgs := r.Body["input"].(map[string]any)["messages"].([]any)
+	user := msgs[1].(map[string]any)["content"].([]any)
+	so := params["search_options"].(map[string]any)
+	if r.Path != "/api/v1/services/aigc/multimodal-generation/generation" || params["result_format"] != "message" || params["enable_thinking"] != true || params["thinking_budget"] != float64(100) ||
+		params["reasoning_effort"] != nil || params["enable_search"] != true || so["enable_citation"] != true || so["enable_source"] != true ||
+		user[1].(map[string]any)["image"] != "https://x/a.png" || msgs[2].(map[string]any)["partial"] != true || r.Header.Get("X-DashScope-DataInspection") != `{"input":"cip"}` ||
+		len(params["tools"].([]any)) != 1 {
+		t.Fatalf("request %v %v", r.Path, r.Body)
+	}
+	if _, err := p.ChatNative(ctx, llm.ChatReq{Model: "qwen-plus", Messages: []llm.Message{llm.User("x")}}, qwen.NativeOptions{}); err != nil {
+		t.Fatal(err)
+	}
+	if got := f.all()[1].Path; got != "/api/v1/services/aigc/text-generation/generation" {
+		t.Fatalf("qwen-plus endpoint %s", got)
+	}
+	var text, reasoning, args string
+	var fin llm.FinishReason
+	var usage *llm.Usage
+	for ev, err := range p.ChatNativeStream(ctx, llm.ChatReq{Model: "qwen-plus", Messages: []llm.Message{llm.User("x")}}, qwen.NativeOptions{}) {
+		if err != nil {
+			t.Fatal(err)
+		}
+		text += ev.TextDelta
+		reasoning += ev.ReasoningDelta
+		if ev.ToolCall != nil {
+			args += ev.ToolCall.ArgumentsDelta
+		}
+		if ev.FinishReason != "" {
+			fin, usage = ev.FinishReason, ev.Usage
+		}
+	}
+	sb := f.all()[2].Body["parameters"].(map[string]any)
+	if text != "Hello" || reasoning != "think " || args != `{"city":1}` || fin != llm.FinishStop || usage == nil || usage.ReasoningTokens != 3 || sb["stream"] != true || sb["incremental_output"] != true {
+		t.Fatalf("stream text=%q reasoning=%q args=%q fin=%s usage=%+v params=%v", text, reasoning, args, fin, usage, sb)
+	}
+}
+
+func TestSpeechStreamMiniMaxAndTagging(t *testing.T) {
+	f := newFake(t, func(w http.ResponseWriter, r *http.Request) {
+		switch {
+		case r.URL.Path == "/api/v1/services/audio/tts/SpeechSynthesizer" && r.Header.Get("X-DashScope-SSE") == "enable":
+			w.Header().Set("Content-Type", "text/event-stream")
+			for _, c := range []string{"YWI=", "Y2Q="} {
+				fmt.Fprintf(w, "data:{\"output\":{\"type\":\"sentence-synthesis\",\"audio\":{\"data\":%q}}}\n\n", c)
+			}
+			fmt.Fprint(w, "data:{\"output\":{\"finish_reason\":\"stop\",\"audio\":{\"data\":\"\"}}}\n\n")
+		case r.URL.Path == "/api/v1/services/aigc/multimodal-generation/generation":
+			writeJSON(w, 200, map[string]any{"output": map[string]any{"base_resp": map[string]any{"status_code": 0}, "data": map[string]any{"audio": "https://" + r.Host + "/dl/m.mp3"}}})
+		case r.URL.Path == "/dl/m.mp3":
+			w.Header().Set("Content-Type", "audio/mpeg")
+			_, _ = w.Write([]byte("MP3"))
+		case r.URL.Path == "/api/v1/services/audio/asr/transcription":
+			writeJSON(w, 200, map[string]any{"output": map[string]any{"task_id": "tg1", "task_status": "PENDING"}})
+		case r.URL.Path == "/api/v1/tasks/tg1":
+			writeJSON(w, 200, map[string]any{"output": map[string]any{"task_id": "tg1", "task_status": "SUCCEEDED", "transcription_url": "https://" + r.Host + "/dl/tags.json"}})
+		case r.URL.Path == "/dl/tags.json":
+			_, _ = w.Write([]byte(`{"transcripts":[{"channel_id":0}]}`))
+		default:
+			http.NotFound(w, r)
+		}
+	})
+	p := newProvider(t, f)
+	ctx := context.Background()
+	var got string
+	for chunk, err := range p.SpeechStream(ctx, llm.SpeechReq{Model: "qwen-audio-3.1-tts-flash", Text: "hi", Voice: "v"}) {
+		if err != nil {
+			t.Fatal(err)
+		}
+		got += string(chunk)
+	}
+	if got != "abcd" {
+		t.Fatalf("stream %q", got)
+	}
+	sp, err := p.Speech(ctx, llm.SpeechReq{Model: "MiniMax/speech-2.8-turbo", Text: "hello", Voice: "v1", Speed: 1.1, Format: llm.AudioMP3})
+	if err != nil || string(sp.Audio) != "MP3" {
+		t.Fatalf("%v %+v", err, sp)
+	}
+	in := f.all()[1].Body["input"].(map[string]any)
+	if in["voice_setting"].(map[string]any)["voice_id"] != "v1" || in["output_format"] != "url" || in["audio_setting"].(map[string]any)["format"] != "mp3" {
+		t.Fatalf("minimax input %v", in)
+	}
+	tags, err := p.TagAudio(ctx, qwen.AudioTagReq{FileURL: "https://x/a.mp3", SeparateSources: true})
+	if err != nil || !strings.Contains(string(tags), "transcripts") {
+		t.Fatalf("%v %s", err, tags)
+	}
+	if _, err := p.TagAudio(ctx, qwen.AudioTagReq{}); !errors.Is(err, llm.ErrInvalidRequest) {
+		t.Fatalf("empty: %v", err)
+	}
+}

@@ -47,6 +47,16 @@
 // vision input, preserved thinking, prompt caching and qwen-mt translation
 // options. [Partial] builds a partial-mode (prefix continuation) message.
 //
+// # Chat
+//
+// Chat and ChatStream use the OpenAI-compatible API. [Provider.ChatNative] and
+// [Provider.ChatNativeStream] use the native DashScope API with the same
+// llm.ChatReq: tools, JSON mode, reasoning, partial mode and [ChatOptions]
+// work in both, and the native calls add the AI security guardrail
+// ([NativeOptions]) and search sources and citations. [NativeAuto] sends Qwen
+// 3.5 and later, vision and omni models to the multimodal endpoint and the
+// rest to the text endpoint. Omni audio output is not wrapped.
+//
 // # Batches and files
 //
 // CreateBatch, GetBatch, CancelBatch, BatchResults and the file methods come
@@ -60,7 +70,9 @@
 //
 // [Provider.GenerateAudio] (qwen-audio-3.1-tts-next: a text prompt with up to
 // three reference voices) and [Provider.GenerateMusic] (Fun-Music) return the
-// audio downloaded from the 24-hour result URL.
+// audio downloaded from the 24-hour result URL. [Provider.SpeechStream] streams
+// speech chunks, MiniMax speech models work through Speech, and
+// [Provider.TagAudio] tags sounds and speech in a recording.
 //
 // # Other services
 //
@@ -73,8 +85,8 @@
 // try-on, image translation, qwen-mt-uni, file transcription): pass the path
 // constants such as [PathImageEdit] and read the results from Task.Raw.
 // Not wrapped: the Anthropic-compatible endpoint, the realtime WebSocket and
-// WebRTC APIs, DashScope-native OCR, the decision model, and model deployment
-// and fine-tuning.
+// WebRTC APIs, the decision model, and the Agent infrastructure APIs (managed
+// agents, knowledge base, memory, sandbox, MCP, skills).
 //
 // # Hosts
 //

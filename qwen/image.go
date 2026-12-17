@@ -243,6 +243,12 @@ func (p *Provider) call(ctx context.Context, method, url, model string, extra ht
 	if resp.StatusCode < 300 {
 		return raw, nil
 	}
+	return nil, p.errorFrom(model, resp, raw)
+}
+
+// errorFrom turns a non-2xx reply into *llm.Error, reading either the native
+// ({code, message}) or the compatible ({error: {...}}) shape.
+func (p *Provider) errorFrom(model string, resp *http.Response, raw []byte) error {
 	var e struct {
 		RequestID string `json:"request_id"`
 		Code      string `json:"code"`
@@ -271,7 +277,7 @@ func (p *Provider) call(ctx context.Context, method, url, model string, extra ht
 	if rid == "" {
 		rid = resp.Header.Get("X-Dashscope-Request-Id")
 	}
-	return nil, &llm.Error{Provider: p.Name(), Model: model, StatusCode: resp.StatusCode, Code: code, Type: e.Error.Type,
+	return &llm.Error{Provider: p.Name(), Model: model, StatusCode: resp.StatusCode, Code: code, Type: e.Error.Type,
 		Message: msg, RequestID: rid, RetryAfter: llm.RetryAfterHeader(resp.Header)}
 }
 

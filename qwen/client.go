@@ -36,8 +36,12 @@ func Dialect() openaicompat.Dialect {
 			return map[string]any{"enable_thinking": false}
 		}
 		m := map[string]any{"enable_thinking": true}
-		if r.BudgetTokens > 0 {
+		switch {
+		case r.BudgetTokens > 0:
 			m["thinking_budget"] = r.BudgetTokens
+		case r.Effort != "":
+			// Qwen 3.8 and 4 take an effort level; the two cannot be combined.
+			m["reasoning_effort"] = string(r.Effort)
 		}
 		return m
 	}

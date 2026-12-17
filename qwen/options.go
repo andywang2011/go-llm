@@ -8,6 +8,10 @@ import (
 
 // Web search strategies for [ChatOptions.SearchStrategy].
 const (
+	// SearchTurbo is the default: one fast search.
+	SearchTurbo = "turbo"
+	// SearchMax searches more thoroughly than SearchTurbo.
+	SearchMax = "max"
 	// SearchAgent lets the model search several times.
 	SearchAgent = "agent"
 	// SearchAgentMax searches more deeply than SearchAgent.
@@ -33,6 +37,25 @@ type ChatOptions struct {
 	// HighResolutionImages lifts the pixel cap of vision models
 	// (vl_high_resolution_images) at a higher token cost.
 	HighResolutionImages bool
+	// ForcedSearch searches on every request instead of leaving it to the model.
+	ForcedSearch bool
+	// SearchExtension turns on vertical-domain search enhancement.
+	SearchExtension bool
+	// IncludeToolUsage returns how many searches ran (usage.x_tools).
+	IncludeToolUsage bool
+	// SearchSources returns the search sources and Citations adds [1]-style
+	// markers to the text. Both exist only on the native API: use them with
+	// ChatNative, not Chat.
+	SearchSources, Citations bool
+	// CodeInterpreter lets the model run code (enable_code_interpreter).
+	CodeInterpreter bool
+	// ToolStream streams complex tool arguments as they are produced.
+	ToolStream bool
+	// ThinkingDisplay "summarized" returns a reasoning summary (qwen4-max).
+	ThinkingDisplay string
+	// PresencePenalty and FrequencyPenalty discourage repeated topics and
+	// tokens; zero leaves the model default.
+	PresencePenalty, FrequencyPenalty float64
 	// PreserveThinking sends earlier reasoning back to the model (preserve_thinking).
 	PreserveThinking bool
 	// PromptCache turns on prompt caching for models that support it.
@@ -51,9 +74,43 @@ func (o ChatOptions) Apply(req *llm.ChatReq) {
 	}
 	if o.EnableSearch {
 		extra["enable_search"] = true
+		so := map[string]any{}
 		if o.SearchStrategy != "" {
-			extra["search_options"] = map[string]any{"search_strategy": o.SearchStrategy}
+			so["search_strategy"] = o.SearchStrategy
 		}
+		if o.ForcedSearch {
+			so["forced_search"] = true
+		}
+		if o.SearchExtension {
+			so["enable_search_extension"] = true
+		}
+		if o.SearchSources || o.Citations {
+			so["enable_source"] = true
+		}
+		if o.Citations {
+			so["enable_citation"] = true
+		}
+		if len(so) > 0 {
+			extra["search_options"] = so
+		}
+	}
+	if o.IncludeToolUsage {
+		extra["include_tool_usage"] = true
+	}
+	if o.CodeInterpreter {
+		extra["enable_code_interpreter"] = true
+	}
+	if o.ToolStream {
+		extra["tool_stream"] = true
+	}
+	if o.ThinkingDisplay != "" {
+		extra["thinking_display"] = o.ThinkingDisplay
+	}
+	if o.PresencePenalty != 0 {
+		extra["presence_penalty"] = o.PresencePenalty
+	}
+	if o.FrequencyPenalty != 0 {
+		extra["frequency_penalty"] = o.FrequencyPenalty
 	}
 	if o.TopK > 0 {
 		extra["top_k"] = o.TopK
