@@ -1,3 +1,7 @@
+// Failover by configuration, for an application that talks to vendors
+// directly. Behind an AI gateway that already fails over, leave Fallbacks out
+// and let the gateway do it (see docs/DESIGN.md).
+//
 // Failover by configuration. The application asks for the logical model
 // "smart"; which vendor serves it, and who takes over when that vendor is
 // down, is configuration. Switching vendors is an edit of Aliases or

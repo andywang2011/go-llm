@@ -74,6 +74,16 @@ deploy, `Config.Fallbacks` lists other models to try, in order, when the
 primary cannot serve a call. Each fallback is routed like any model, so it
 may live on any configured provider.
 
+- Fallbacks are off unless configured, and should stay off behind an AI
+  gateway that already retries and fails over: two layers multiply retries
+  (3 x 3 attempts), keep separate breaker state, and make it unclear who
+  switched. Let the gateway handle vendor outages and key pools, and use
+  `Aliases` alone for model choice. Turn `Fallbacks` on when the application
+  talks to vendors directly, and only list vendors the deployment is allowed
+  to send data to, since a fallback sends the user's content to another
+  company. Alert on `CallInfo.Failed`: a silent switch to a weaker model
+  shows up first as worse results, not as errors. Breaker state is per
+  process, not shared between instances.
 - A call moves on provider-side failures after its retries: 401/402/403
   (bad key, exhausted quota), 429, 5xx and network errors. Calls that create
   state (batch, image task, file upload) move only on answers that mean
