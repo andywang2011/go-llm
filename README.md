@@ -73,7 +73,9 @@ long documents with qwen-long, DeepSeek thinking and tools, every DeepSeek
 option (logprobs, web search, prefix, FIM, balance), DeepSeek files and tools, embeddings
 from every vendor, JSON output (JSON mode, PDF to JSON live and in batches,
 one struct on every vendor, nested extraction), speech and transcription,
-and meeting recordings to structured minutes. Short compiled examples are in
+meeting recordings to structured minutes, failover between models, and the
+same chat and fixed-schema JSON code running direct to the vendors or through
+a company gateway. Short compiled examples are in
 [example_test.go](example_test.go); design notes are in
 [docs/DESIGN.md](docs/DESIGN.md).
 
