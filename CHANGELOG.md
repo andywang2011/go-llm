@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- `openaicompat`: `Dialect.ThoughtSignatures` keeps the thought signature of Gemini tool calls (`extra_content.google.thought_signature`) in `ToolCall.Signature`, also in streams, and sends it back. Gemini 3 models refuse a tool result without it. Off by default.
+
 - `llm`: failover. `Config.Fallbacks` lists, per model or alias, other models to try when the provider fails (outage, overload, rate limit, quota, bad key); `Config.Breaker` skips a provider that keeps failing. Chat, streaming (before the first event), embeddings, rerank, images, speech, transcription, batch creation and file upload fail over; polling, results and files stay with the provider in the reference. Fallbacks on another vendor do not receive `Extra`. `CallInfo.Failed` reports the targets given up on.
 
 - `qwen`: realtime WebSocket sessions (`Realtime`, `RealtimeSession`, `RealtimeEvent`) for the omni, qwen-audio realtime, TTS realtime and ASR realtime models. `github.com/coder/websocket` becomes a direct dependency of the qwen module (it was already in its graph and is used by `deepseek`).

@@ -74,6 +74,12 @@ type Dialect struct {
 	// EchoReasoning sends the reasoning text of earlier assistant turns back
 	// in ReasoningField. DeepSeek requires it in thinking mode with tools.
 	EchoReasoning bool
+	// ThoughtSignatures keeps the signature Gemini puts on a tool call
+	// (extra_content.google.thought_signature) in llm.ToolCall.Signature and
+	// sends it back with the call. Gemini 3 models refuse a tool result whose
+	// call has lost it. Leave it off for other vendors: they may refuse the
+	// unknown field.
+	ThoughtSignatures bool
 	// NoStreamUsage stops the provider from asking for usage in streams
 	// (stream_options.include_usage), for endpoints that reject it.
 	NoStreamUsage bool

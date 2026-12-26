@@ -200,12 +200,15 @@ func (p *Provider) toMessages(in []llm.Message) ([]sdk.ChatCompletionMessagePara
 				a.SetExtraFields(fields)
 			}
 			for _, tc := range m.ToolCalls {
-				a.ToolCalls = append(a.ToolCalls, sdk.ChatCompletionMessageToolCallUnionParam{
-					OfFunction: &sdk.ChatCompletionMessageFunctionToolCallParam{
-						ID:       tc.ID,
-						Function: sdk.ChatCompletionMessageFunctionToolCallFunctionParam{Name: tc.Name, Arguments: tc.Arguments},
-					},
-				})
+				call := &sdk.ChatCompletionMessageFunctionToolCallParam{
+					ID:       tc.ID,
+					Function: sdk.ChatCompletionMessageFunctionToolCallFunctionParam{Name: tc.Name, Arguments: tc.Arguments},
+				}
+				if p.cfg.Dialect.ThoughtSignatures && tc.Signature != "" {
+					call.SetExtraFields(map[string]any{"extra_content": map[string]any{
+						"google": map[string]any{"thought_signature": tc.Signature}}})
+				}
+				a.ToolCalls = append(a.ToolCalls, sdk.ChatCompletionMessageToolCallUnionParam{OfFunction: call})
 			}
 			out = append(out, sdk.ChatCompletionMessageParamUnion{OfAssistant: &a})
 		case llm.RoleTool:
@@ -331,7 +334,7 @@ func (p *Provider) chatResp(c *sdk.ChatCompletion) *llm.ChatResp {
 	}
 	for _, tc := range ch.Message.ToolCalls {
 		resp.Message.ToolCalls = append(resp.Message.ToolCalls,
-			llm.ToolCall{ID: tc.ID, Name: tc.Function.Name, Arguments: tc.Function.Arguments})
+			llm.ToolCall{ID: tc.ID, Name: tc.Function.Name, Arguments: tc.Function.Arguments, Signature: p.thoughtSignature(tc.RawJSON())})
 	}
 	resp.RawFinishReason = ch.FinishReason
 	resp.FinishReason = finishReason(ch.FinishReason)
@@ -356,7 +359,7 @@ func (p *Provider) chunkEvents(ch sdk.ChatCompletionChunk) []*llm.StreamEvent {
 			ev.RawFinishReason = c.FinishReason
 		}
 		for i, tc := range c.Delta.ToolCalls {
-			d := &llm.ToolCallDelta{Index: int(tc.Index), ID: tc.ID, Name: tc.Function.Name, ArgumentsDelta: tc.Function.Arguments}
+			d := &llm.ToolCallDelta{Index: int(tc.Index), ID: tc.ID, Name: tc.Function.Name, ArgumentsDelta: tc.Function.Arguments, Signature: p.thoughtSignature(tc.RawJSON())}
 			if i == 0 {
 				ev.ToolCall = d
 			} else {
@@ -365,6 +368,24 @@ func (p *Provider) chunkEvents(ch sdk.ChatCompletionChunk) []*llm.StreamEvent {
 		}
 	}
 	return append([]*llm.StreamEvent{ev}, extra...)
+}
+
+// thoughtSignature reads the signature of a tool call from its raw JSON.
+func (p *Provider) thoughtSignature(call string) string {
+	if !p.cfg.Dialect.ThoughtSignatures {
+		return ""
+	}
+	var c struct {
+		ExtraContent struct {
+			Google struct {
+				ThoughtSignature string `json:"thought_signature"`
+			} `json:"google"`
+		} `json:"extra_content"`
+	}
+	if err := json.Unmarshal([]byte(call), &c); err != nil {
+		return ""
+	}
+	return c.ExtraContent.Google.ThoughtSignature
 }
 
 // extraString reads the dialect's reasoning field from undeclared JSON fields.

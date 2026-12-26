@@ -2,6 +2,7 @@ package openaicompat_test
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"net/http"
@@ -206,5 +207,63 @@ func TestConfig(t *testing.T) {
 	}
 	if s := fmt.Sprintf("%v %#v", p, openaicompat.Config{APIKey: "sk-secret"}); strings.Contains(s, "sk-secret") {
 		t.Fatalf("key leaked: %s", s)
+	}
+}
+
+func TestThoughtSignatures(t *testing.T) {
+	const call = `"id":"c1","type":"function","extra_content":{"google":{"thought_signature":"SIG=="}},"function":{"name":"f","arguments":"{}"}`
+	const second = `"id":"c2","type":"function","function":{"name":"g","arguments":"{}"}`
+	s := newServer(t, map[string]http.HandlerFunc{
+		"POST /v1/chat/completions": func(w http.ResponseWriter, r *http.Request) {
+			var req struct{ Stream bool }
+			_ = json.NewDecoder(r.Body).Decode(&req)
+			if req.Stream {
+				w.Header().Set("Content-Type", "text/event-stream")
+				fmt.Fprintf(w, "data: {\"id\":\"s\",\"choices\":[{\"index\":0,\"delta\":{\"tool_calls\":[{\"index\":0,%s},{\"index\":1,%s}]},\"finish_reason\":\"tool_calls\"}]}\n\ndata: [DONE]\n\n", call, second)
+				return
+			}
+			w.Header().Set("Content-Type", "application/json")
+			fmt.Fprintf(w, `{"id":"r","choices":[{"index":0,"finish_reason":"tool_calls","message":{"role":"assistant","content":null,"tool_calls":[{%s},{%s}]}}]}`, call, second)
+		},
+	})
+	req := llm.ChatReq{Model: "m", Messages: []llm.Message{llm.User("q")}}
+	for _, on := range []bool{true, false} {
+		c := newClient(t, newProvider(t, s, func(c *openaicompat.Config) {
+			c.Dialect = openaicompat.Compatible()
+			c.Dialect.ThoughtSignatures = on
+		}))
+		want := ""
+		if on {
+			want = "SIG=="
+		}
+		plain, err := c.Chat(context.Background(), req)
+		if err != nil {
+			t.Fatal(err)
+		}
+		streamed, err := llm.CollectStream(c.ChatStream(context.Background(), req))
+		if err != nil {
+			t.Fatal(err)
+		}
+		for name, resp := range map[string]*llm.ChatResp{"chat": plain, "stream": streamed} {
+			if tc := resp.ToolCalls(); len(tc) != 2 || tc[0].Signature != want || tc[1].Signature != "" {
+				t.Fatalf("%s, on=%v: tool calls %+v", name, on, tc)
+			}
+		}
+
+		// A signature is only sent back where the dialect allows it.
+		signed := llm.Message{Role: llm.RoleAssistant, ToolCalls: []llm.ToolCall{
+			{ID: "c1", Name: "f", Arguments: "{}", Signature: "SIG=="}, {ID: "c2", Name: "g", Arguments: "{}"}}}
+		if _, err := c.Chat(context.Background(), llm.ChatReq{Model: "m", Messages: []llm.Message{
+			llm.User("q"), signed, llm.ToolResult(signed.ToolCalls[0], "ok"), llm.ToolResult(signed.ToolCalls[1], "ok")}}); err != nil {
+			t.Fatal(err)
+		}
+		calls := s.last(t).json(t)["messages"].([]any)[1].(map[string]any)["tool_calls"].([]any)
+		sent, _ := json.Marshal(calls[0].(map[string]any)["extra_content"])
+		if on && string(sent) != `{"google":{"thought_signature":"SIG=="}}` || !on && string(sent) != "null" {
+			t.Fatalf("on=%v: sent %s", on, sent)
+		}
+		if calls[1].(map[string]any)["extra_content"] != nil {
+			t.Fatalf("invented a signature: %v", calls[1])
+		}
 	}
 }
