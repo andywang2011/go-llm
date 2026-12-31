@@ -3,8 +3,8 @@ module github.com/andywang2011/go-llm/gemini
 go 1.27.5
 
 require (
-	github.com/andywang2011/go-llm v0.1.0
-	google.golang.org/genai v1.84.0
+	github.com/andywang2011/go-llm v0.2.0
+	google.golang.org/genai v1.85.0
 )
 
 require (

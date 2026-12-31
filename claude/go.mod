@@ -3,7 +3,7 @@ module github.com/andywang2011/go-llm/claude
 go 1.27.5
 
 require (
-	github.com/andywang2011/go-llm v0.1.0
+	github.com/andywang2011/go-llm v0.2.0
 	github.com/anthropics/anthropic-sdk-go v1.84.0
 )
 
